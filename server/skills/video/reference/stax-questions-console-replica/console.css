@@ -1,0 +1,130 @@
+/* ============================================================================
+   Stax console — faithful HTML rebuild.
+
+   Every value here is transcribed from the real app, not approximated:
+     tokens + type ramp + card/tableHead/btn/input/codeBox  ~/geo-console/src/ui/theme.ts
+     shell grid, rail, sticky header                        ~/geo-console/src/pages/Shell.tsx
+     nav order, labels, titles, subtitles                   ~/geo-console/src/lib/state.ts  (NAV)
+     rail icons                                             ~/geo-console/src/ui/icons.tsx
+
+   Authored at the app's REAL CSS pixel sizes. Nothing is hand-doubled — the
+   video scales the whole stage with one transform, so the numbers in here stay
+   comparable to the source line for line and cannot drift from it.
+   ========================================================================== */
+
+/* The real typefaces, staged locally (assets/fonts) so the console renders
+   identically offline and matches the video's frames. Without these the page
+   silently falls back to system sans and stops looking like the product. */
+@font-face{font-family:'Google Sans Flex';font-style:normal;font-weight:300 800;font-stretch:100%;font-display:block;src:url(../../assets/fonts/google-sans-flex-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Google Sans Flex';font-style:normal;font-weight:300 800;font-stretch:100%;font-display:block;src:url(../../assets/fonts/google-sans-flex-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:block;src:url(../../assets/fonts/ibm-plex-mono-400-latin.woff2) format('woff2');}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:block;src:url(../../assets/fonts/ibm-plex-mono-500-latin.woff2) format('woff2');}
+
+:root {
+  /* theme.ts → C */
+  --bg:#FBFBFA; --surface:#FFFFFF; --surface-alt:#F4F4F3;
+  --line:#E8E8E6; --line-soft:#F1F1EF; --border:#E4E4E4;
+  --chip:#F5F5F5; --chip-line:#EBEBEB;
+  --ink:#171717; --ink2:#1F1F1F; --ink3:#333333;
+  --label:#484848; --muted:#4E4E4E; --muted2:#5E5E5E; --muted3:#6E6E6E;
+  --faint:#8A8A8A; --track:#EDEDEB;
+  --accent:#E8612C; --accent-soft:#FCEDE4;
+  --green:#1E8F76; --green2:#2A9D82; --green3:#3DBE9B;
+  --slate:#6B7A8F; --amber:#C98A3E; --red:#C0392B;
+
+  --sans:'Google Sans Flex','Google Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+.app {
+  display: grid;
+  grid-template-columns: 218px minmax(0,1fr);   /* Shell.tsx */
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--bg);
+  overflow: hidden;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── the rail ─────────────────────────────────────────────────────────── */
+.rail {
+  background: var(--surface-alt);
+  border-right: 1px solid var(--line);
+  padding: 12px 0 16px;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.rail-brand { margin: 2px 8px 8px; padding: 4px 9px; display: flex; align-items: center; gap: 9px; }
+.rail-brand-name { font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.rail-acct { margin: 0 8px 10px; padding: 5px 9px; display: flex; align-items: center; gap: 8px; }
+.rail-acct-name { font-size: 15px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-acct-out {
+  margin-left: auto; flex: none; display: grid; place-items: center;
+  width: 21px; height: 21px; border: 1px solid var(--line); background: #fff;
+  border-radius: 6px; color: var(--accent); text-decoration: none; font-size: 12.5px;
+}
+.rail-nav { display: flex; flex-direction: column; gap: 1px; padding: 0 8px; }
+.rail-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  text-align: left; border: 0; padding: 6px 9px; border-radius: 7px;
+  font-family: inherit; font-size: 15px; font-weight: 400; color: var(--ink);
+  background: transparent; width: 100%;
+}
+.rail-item.on { font-weight: 500; background: var(--track); }
+.rail-item-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rail-item-ico { color: var(--muted2); display: grid; place-items: center; }
+.rail-item.on .rail-item-ico { color: var(--ink); }
+.rail-item-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-item-meta { font-size: 13px; color: var(--muted2); }
+.rail-foot { margin-top: auto; padding: 14px 17px 0; font-size: 13px; color: var(--muted); }
+
+/* ── main + its sticky header ─────────────────────────────────────────── */
+.main { min-width: 0; background: var(--bg); overflow: hidden; padding: 0 24px 48px; }
+.page-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  flex-wrap: wrap; padding: 18px 0 15px; margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.page-title { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
+.page-sub { margin: 4px 0 0; font-size: 13.5px; font-weight: 400; line-height: 1.55; color: var(--muted2); }
+.head-actions { display: flex; align-items: center; gap: 8px; }
+
+/* ── shared primitives (theme.ts) ─────────────────────────────────────── */
+.card { border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.t-title   { font-size: 20px;   font-weight: 500; letter-spacing: -.01em; }
+.t-display { font-size: 18px;   font-weight: 500; line-height: 1.35; letter-spacing: -.01em; }
+.t-head    { font-size: 15px;   font-weight: 500; }
+.t-lead    { font-size: 16px;   font-weight: 400; line-height: 1.5; }
+.t-body    { font-size: 14.5px; font-weight: 400; line-height: 1.6; }
+.t-small   { font-size: 13.5px; font-weight: 400; line-height: 1.55; }
+.t-label   { font-size: 13px;   font-weight: 500; }
+.rule { border-left: 2px solid var(--accent); padding-left: 16px; }
+.mono { font-family: var(--mono); }
+
+.th {
+  padding: 9px 16px; background: var(--surface-alt); border-bottom: 1px solid var(--line);
+  font-size: 13px; font-weight: 500; color: var(--muted2); text-align: left;
+}
+.td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+table.t { width: 100%; border-collapse: collapse; }
+table.t tr:last-child .td { border-bottom: 0; }
+
+.btn-primary { border: 0; background: var(--ink); color: #fff; font-family: inherit; font-size: 14px; font-weight: 500; padding: 7px 14px; border-radius: 8px; white-space: nowrap; }
+.btn-ghost   { border: 1px solid var(--border); background: #fff; font-family: inherit; font-size: 14.5px; font-weight: 500; padding: 9px 16px; border-radius: 8px; }
+.input { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px 13px; font-family: inherit; font-size: 15.5px; font-weight: 500; color: var(--ink2); background: #fff; }
+.codebox { font-family: var(--mono); font-size: 14px; background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 9px 12px; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; background: var(--chip); border: 1px solid var(--chip-line); border-radius: 999px; padding: 2px 9px; font-size: 12.5px; color: var(--muted2); }
+.pill-good { color: var(--green); }
+.pill-warn { color: var(--amber); }
+.pill-bad  { color: var(--red); }
+
+/* the account's own mark — the favicon orb, flattened to two blades on a disc */
+.orb { display: block; border-radius: 50%; flex: none; }
+
+/* only the selected page is in the document flow */
+.page { display: none; }
+.page.on { display: block; }

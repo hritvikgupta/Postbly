@@ -1,0 +1,260 @@
+<section class="page pg-agents" data-page="agents">
+<style>
+  /* Page-local transcriptions from ~/oqoqo/src/App.css — the classes the
+     Agents page's cells use that console.css does not already carry. Every
+     selector is prefixed .pg-agents so nothing leaks to another page. */
+
+  /* App.css's base reset, for the <button>s inside the grid's headers/cells. */
+  .pg-agents button { font:inherit; cursor:pointer; background:transparent; border:none; padding:0; color:inherit; }
+  .pg-agents code { font-family:var(--mono); font-variant-numeric:tabular-nums;
+                    font-feature-settings:"tnum" 1,"ss01" 1; letter-spacing:-.002em; }
+  .pg-agents .truncate { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .pg-agents .page-head { gap:24px; flex-wrap:nowrap; margin-bottom:18px; }
+  .pg-agents .page-head-text { flex:1 1 auto; min-width:0; }
+  .pg-agents .page-head-actions { display:flex; align-items:center; gap:10px; flex-shrink:0; margin-top:-6px; }
+  .pg-agents .page-head-actions .ghost-btn { height:36px; }
+
+  /* the row buttons */
+  .pg-agents .ghost-btn.tiny { height:24px; padding:0 8px; font-size:11.5px; gap:5px; }
+  .pg-agents .records-row-actions { display:inline-flex; align-items:center; gap:2px; }
+
+  /* the scan/guard cell furniture */
+  .pg-agents .scan-dim { color:var(--muted); font-size:.86em; }
+  .pg-agents .scan-sev-counts { display:inline-flex; gap:10px; white-space:nowrap; }
+  .pg-agents .sev-text { color:var(--sev-text,var(--muted)); font-weight:500;
+                         display:inline-flex; align-items:center; gap:4px; }
+  .pg-agents .sev-critical { --sev-text:#c02f49; }
+  .pg-agents .sev-high     { --sev-text:#9c4f1d; }
+  .pg-agents .sev-medium   { --sev-text:var(--amber); }
+  .pg-agents .sev-low      { --sev-text:var(--muted); }
+
+  .pg-agents .inline-code { padding:2px 6px; background:var(--sunken); font-size:12px; color:var(--ink-soft); }
+
+  .pg-agents .status { border-radius:var(--radius); display:inline-block; padding:3px 9px;
+                       font-size:12px; font-weight:500; letter-spacing:0;
+                       background:var(--sunken); color:var(--muted); }
+  .pg-agents .status-passed { background:#e9f5ee; color:var(--green); }
+  .pg-agents .status-failed { background:var(--accent-soft); color:#c02f49; }
+  .pg-agents .status-running { background:#eef2fd; color:#2148a8; }
+
+  .pg-agents .guard-cell { display:inline-flex; align-items:center; gap:8px; }
+  .pg-agents .switch { position:relative; width:38px; height:21px; flex-shrink:0;
+                       border:1px solid var(--hair); background:var(--sunken); }
+  .pg-agents .switch.on { background:var(--ink); border-color:var(--ink); }
+  .pg-agents .switch-knob { position:absolute; top:2px; left:2px; width:15px; height:15px;
+                            background:#fff; border:1px solid var(--hair); }
+  .pg-agents .switch.on .switch-knob { transform:translateX(17px); border-color:var(--ink); }
+
+  /* the resize handles are absolutely positioned against their header cell */
+  .pg-agents .records-header-cell { position:relative; }
+</style>
+
+  <header class="page-head">
+    <div class="page-head-text">
+      <h1 class="page-title">Agents</h1>
+      <p class="page-sub">Your own agents, running in your own repos. Open one for everything about it — what it did, what governs it, what it is made of.</p>
+    </div>
+    <div class="page-head-actions">
+      <button class="ghost-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
+        Connect your agent
+      </button>
+    </div>
+  </header>
+
+  <div data-bui class="records-host">
+    <div class="records-shell">
+      <div class="records-scroll" tabindex="0" aria-label="Records table. Scroll horizontally and vertically to view all columns and records.">
+        <table class="records-table" style="width:100%;min-width:0">
+          <colgroup>
+            <col style="width:240px">
+            <col style="width:100px">
+            <col style="width:133px">
+            <col style="width:145px">
+            <col style="width:134px">
+            <col style="width:164px">
+            <col style="width:112px">
+            <col style="width:124px">
+            <col style="width:84px">
+            <col style="width:0">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="records-header-cell records-sticky-cell">
+                <div class="records-company-header" style="cursor:pointer">
+                  <label class="records-checkbox" title="Select all rows">
+                    <input type="checkbox" aria-label="Select all rows">
+                    <span class="records-checkbox-box "></span>
+                  </label>
+                  <span>Agent</span>
+                </div>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Agent column" class="records-resize-handle "></span>
+              </th>
+
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Worker">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.4 2.4 4.6-4.9"/></svg></span>
+                  <span class="truncate">Worker</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Worker column" class="records-resize-handle "></span>
+              </th>
+
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Framework">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+                  <span class="truncate">Framework</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Framework column" class="records-resize-handle "></span>
+              </th>
+
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Pinned version">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+                  <span class="truncate">Pinned version</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Pinned version column" class="records-resize-handle "></span>
+              </th>
+
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Change">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.4 2.4 4.6-4.9"/></svg></span>
+                  <span class="truncate">Change</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Change column" class="records-resize-handle "></span>
+              </th>
+
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+                  <span class="truncate">Findings</span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Findings column" class="records-resize-handle "></span>
+              </th>
+
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Guard">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.4 2.4 4.6-4.9"/></svg></span>
+                  <span class="truncate">Guard</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Guard column" class="records-resize-handle "></span>
+              </th>
+
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Last scan">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+                  <span class="truncate">Last scan</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Last scan column" class="records-resize-handle "></span>
+              </th>
+
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+                  <span class="truncate"></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize  column" class="records-resize-handle "></span>
+              </th>
+
+              <th class="records-header-cell">
+                <div class="flex h-[35px] items-center gap-1 px-2" style="display:flex;height:35px;align-items:center;gap:4px;padding:0 8px">
+                  <button type="button" aria-label="Table options" aria-expanded="false">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+                  </button>
+                </div>
+              </th>
+            </tr>
+          </thead>
+
+          <tbody data-sound-silent>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">1</span><label class="records-checkbox" title="Select row 1"><input type="checkbox" aria-label="Select row 1"><span class="records-checkbox-box "></span></label><span title="Agno — learning support agent" class="records-company-name has-link">Agno — learning support agent</span></td>
+              <td class="records-cell "><span class="records-strength"><span class="records-strength-dot" style="background:#71717a"></span>offline</span></td>
+              <td class="records-cell "><span class="records-tag" title="agno" style="--tag-base:oklch(0.77 0.16 122)">agno</span></td>
+              <td class="records-cell "><code class="inline-code">65a01e453d</code><span class="scan-dim"> 3d ago</span></td>
+              <td class="records-cell "><span class="records-tag" title="pending review" style="--tag-base:oklch(0.67 0.19 3)">pending review</span></td>
+              <td class="records-cell "><span class="scan-sev-counts"><span class="sev-text sev-high">2 high</span><span class="sev-text sev-medium">6 medium</span><span class="sev-text sev-low">2 low</span></span></td>
+              <td class="records-cell "><span><span class="guard-cell"><button type="button" role="switch" aria-checked="false" aria-label="" class="switch"><span class="switch-knob"></span></button><span class="scan-dim">off</span></span></span></td>
+              <td class="records-cell "><span class="status status-passed">done</span><span class="scan-dim"> 17h ago</span></td>
+              <td class="records-cell "><span class="records-row-actions"><button class="ghost-btn tiny">Scan now</button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">2</span><label class="records-checkbox" title="Select row 2"><input type="checkbox" aria-label="Select row 2"><span class="records-checkbox-box "></span></label><span title="CrewAI — e-commerce support" class="records-company-name has-link">CrewAI — e-commerce support</span></td>
+              <td class="records-cell "><span class="records-strength"><span class="records-strength-dot" style="background:#1c7a44"></span>online</span></td>
+              <td class="records-cell "><span class="records-tag" title="crewai" style="--tag-base:oklch(0.72 0.10 221)">crewai</span></td>
+              <td class="records-cell "><code class="inline-code">7b1f0c92ad</code><span class="scan-dim"> 6d ago</span></td>
+              <td class="records-cell "><span class="records-muted">none</span></td>
+              <td class="records-cell "><span class="scan-sev-counts"><span class="sev-text sev-medium">1 medium</span><span class="sev-text sev-low">3 low</span></span></td>
+              <td class="records-cell "><span><span class="guard-cell"><button type="button" role="switch" aria-checked="true" aria-label="" class="switch on"><span class="switch-knob"></span></button><span class="scan-dim">watching</span></span></span></td>
+              <td class="records-cell "><span class="status status-passed">done</span><span class="scan-dim"> 2h ago</span></td>
+              <td class="records-cell "><span class="records-row-actions"><button class="ghost-btn tiny">Scan now</button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">3</span><label class="records-checkbox" title="Select row 3"><input type="checkbox" aria-label="Select row 3"><span class="records-checkbox-box "></span></label><span title="Pydantic AI — bank support" class="records-company-name has-link">Pydantic AI — bank support</span></td>
+              <td class="records-cell "><span class="records-strength"><span class="records-strength-dot" style="background:#1c7a44"></span>online</span></td>
+              <td class="records-cell "><span class="records-tag" title="pydantic-ai" style="--tag-base:oklch(0.77 0.16 122)">pydantic-ai</span></td>
+              <td class="records-cell "><code class="inline-code">d4e28a7c10</code><span class="scan-dim"> 9d ago</span></td>
+              <td class="records-cell "><span class="records-muted">none</span></td>
+              <td class="records-cell "><span class="scan-dim">clean</span></td>
+              <td class="records-cell "><span><span class="guard-cell"><button type="button" role="switch" aria-checked="true" aria-label="" class="switch on"><span class="switch-knob"></span></button><span class="scan-dim">watching</span></span></span></td>
+              <td class="records-cell "><span class="status status-passed">done</span><span class="scan-dim"> 5h ago</span></td>
+              <td class="records-cell "><span class="records-row-actions"><button class="ghost-btn tiny">Scan now</button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">4</span><label class="records-checkbox" title="Select row 4"><input type="checkbox" aria-label="Select row 4"><span class="records-checkbox-box "></span></label><span title="LangChain — device support state machine" class="records-company-name has-link">LangChain — device support state machine</span></td>
+              <td class="records-cell "><span class="records-strength"><span class="records-strength-dot" style="background:#1c7a44"></span>online</span></td>
+              <td class="records-cell "><span class="records-tag" title="langchain" style="--tag-base:oklch(0.66 0.21 323)">langchain</span></td>
+              <td class="records-cell "><code class="inline-code">3c90b6df41</code><span class="scan-dim"> 12d ago</span></td>
+              <td class="records-cell "><span class="records-muted">none</span></td>
+              <td class="records-cell "><span class="scan-sev-counts"><span class="sev-text sev-high">1 high</span><span class="sev-text sev-low">2 low</span></span></td>
+              <td class="records-cell "><span><span class="guard-cell"><button type="button" role="switch" aria-checked="false" aria-label="" class="switch"><span class="switch-knob"></span></button><span class="scan-dim">off</span></span></span></td>
+              <td class="records-cell "><span class="status status-passed">done</span><span class="scan-dim"> 1d ago</span></td>
+              <td class="records-cell "><span class="records-row-actions"><button class="ghost-btn tiny">Scan now</button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">5</span><label class="records-checkbox" title="Select row 5"><input type="checkbox" aria-label="Select row 5"><span class="records-checkbox-box "></span></label><span title="Vercel AI SDK — e-commerce support" class="records-company-name has-link">Vercel AI SDK — e-commerce support</span></td>
+              <td class="records-cell "><span class="records-strength"><span class="records-strength-dot" style="background:#1c7a44"></span>online</span></td>
+              <td class="records-cell "><span class="records-tag" title="vercel-ai" style="--tag-base:oklch(0.76 0.13 70)">vercel-ai</span></td>
+              <td class="records-cell "><code class="inline-code">a08e5417bb</code><span class="scan-dim"> 4d ago</span></td>
+              <td class="records-cell "><span class="records-muted">none</span></td>
+              <td class="records-cell "><span class="scan-sev-counts"><span class="sev-text sev-low">2 low</span></span></td>
+              <td class="records-cell "><span><span class="guard-cell"><button type="button" role="switch" aria-checked="false" aria-label="" class="switch"><span class="switch-knob"></span></button><span class="scan-dim">off</span></span></span></td>
+              <td class="records-cell "><span class="status status-running">running</span><span class="scan-dim"> 3m ago</span></td>
+              <td class="records-cell "><span class="records-row-actions"><button class="ghost-btn tiny">Scan now</button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+          </tbody>
+
+          <tfoot>
+            <tr class="records-calculation-row">
+              <td class="records-cell records-sticky-cell"><span class="records-footer-value records-calculation-label"><span class="records-calculation-number">5</span> count</span></td>
+              <td class="records-cell"><span class="records-footer-value records-muted">—</span></td>
+              <td class="records-cell"><span class="records-footer-value records-muted">—</span></td>
+              <td class="records-cell"><span class="records-footer-value records-muted">—</span></td>
+              <td class="records-cell"><span class="records-footer-value records-muted">—</span></td>
+              <td class="records-cell"><span class="records-footer-value records-muted">—</span></td>
+              <td class="records-cell"><span class="records-footer-value records-muted">—</span></td>
+              <td class="records-cell"><span class="records-footer-value records-muted">—</span></td>
+              <td class="records-cell"><span class="records-footer-value records-muted">—</span></td>
+              <td class="records-cell"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

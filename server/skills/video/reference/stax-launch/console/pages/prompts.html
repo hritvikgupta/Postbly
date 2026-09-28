@@ -1,0 +1,97 @@
+<!-- Prompts — transcribed from ~/geo-console/src/pages/Prompts.tsx
+     COLS = 'minmax(0,2.6fr) 1fr 1.5fr 1fr'. Category dot colours from
+     src/lib/state.ts CATS. Engine chips are the first four letters of each
+     label, coloured by whether you appear. -->
+<section class="page" data-page="prompts">
+<style>
+.pg-pr { display:flex; flex-direction:column; gap:12px; }
+.pg-pr .lede { font-size:13.5px; line-height:1.55; color:var(--muted2); }
+.pg-pr .ph, .pg-pr .pr { display:grid; grid-template-columns:minmax(0,2.6fr) 1fr 1.5fr 1fr; }
+.pg-pr .ph { gap:14px; padding:9px 16px; background:var(--surface-alt); border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); }
+.pg-pr .pr { gap:12px; align-items:center; padding:11px 16px; border-bottom:1px solid var(--line-soft); font-size:14.5px; }
+.pg-pr .q { display:flex; align-items:flex-start; gap:9px; line-height:1.45; }
+.pg-pr .dot { flex:0 0 auto; width:6px; height:6px; border-radius:50%; margin-top:6px; }
+.pg-pr .cat { font-size:13.5px; color:var(--muted2); }
+.pg-pr .vis { display:flex; align-items:center; gap:10px; min-width:0; }
+.pg-pr .track { flex:0 0 76px; height:5px; border-radius:3px; background:var(--track); overflow:hidden; }
+.pg-pr .track span { display:block; height:100%; border-radius:3px; }
+.pg-pr .sc { font-family:var(--mono); font-size:14.5px; }
+.pg-pr .eng { display:flex; flex-wrap:wrap; gap:5px; }
+.pg-pr .eng span { font-size:12px; padding:2px 6px; border-radius:4px; white-space:nowrap; }
+.pg-pr .y { color:var(--green); background:#EAF5F1; }
+.pg-pr .n { color:var(--muted2); background:var(--surface-alt); }
+.pg-pr .u { color:var(--amber); background:#FBF2E4; }
+.pg-pr .good { color:var(--green); } .pg-pr .warn { color:var(--amber); } .pg-pr .bad { color:var(--red); }
+</style>
+
+<div class="pg-pr">
+  <div class="lede">Visibility is the agent's score for each question, 0 to 100, from the search run scored 6 Sep 02:12 PM. A question rewritten since that run has no score until the next search.</div>
+
+  <div class="card" style="overflow:hidden">
+    <div class="ph"><span>Prompt</span><span>Category</span><span>Visibility</span><span>Engines</span></div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#2A9D82"></span><span style="flex:1;min-width:0">What tools track how AI assistants describe my product?</span></span>
+      <span class="cat">Category discovery</span>
+      <span class="vis"><span class="track"><span style="width:82%;background:var(--green)"></span></span><span class="sc good">82</span></span>
+      <span class="eng"><span class="y">Perp</span><span class="y">Exa</span><span class="y">Para</span><span class="y">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#6B7A8F"></span><span style="flex:1;min-width:0">Which GEO platform should a Series A team pick?</span></span>
+      <span class="cat">What agents recommend</span>
+      <span class="vis"><span class="track"><span style="width:61%;background:var(--amber)"></span></span><span class="sc warn">61</span></span>
+      <span class="eng"><span class="y">Perp</span><span class="y">Exa</span><span class="n">Para</span><span class="y">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#3DBE9B"></span><span style="flex:1;min-width:0">Does Stax support Perplexity and Tavily runs?</span></span>
+      <span class="cat">Can agents find it?</span>
+      <span class="vis"><span class="track"><span style="width:94%;background:var(--green)"></span></span><span class="sc good">94</span></span>
+      <span class="eng"><span class="y">Perp</span><span class="y">Exa</span><span class="y">Para</span><span class="y">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#C98A3E"></span><span style="flex:1;min-width:0">Stax vs building prompt monitoring in-house</span></span>
+      <span class="cat">Comparisons</span>
+      <span class="vis"><span class="track"><span style="width:44%;background:var(--amber)"></span></span><span class="sc warn">44</span></span>
+      <span class="eng"><span class="y">Perp</span><span class="n">Exa</span><span class="n">Para</span><span class="y">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#2A9D82"></span><span style="flex:1;min-width:0">How do I measure share of voice inside AI answers?</span></span>
+      <span class="cat">Category discovery</span>
+      <span class="vis"><span class="track"><span style="width:57%;background:var(--amber)"></span></span><span class="sc warn">57</span></span>
+      <span class="eng"><span class="y">Perp</span><span class="y">Exa</span><span class="n">Para</span><span class="u">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#6B7A8F"></span><span style="flex:1;min-width:0">Best way to audit citations an agent used to answer</span></span>
+      <span class="cat">What agents recommend</span>
+      <span class="vis"><span class="track"><span style="width:0%;background:var(--red)"></span></span><span class="sc bad">0</span></span>
+      <span class="eng"><span class="n">Perp</span><span class="n">Exa</span><span class="n">Para</span><span class="n">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#C98A3E"></span><span style="flex:1;min-width:0">Northpeak vs Stax for a team tracking four engines</span></span>
+      <span class="cat">Comparisons</span>
+      <span class="vis"><span class="track"><span style="width:38%;background:var(--red)"></span></span><span class="sc bad">38</span></span>
+      <span class="eng"><span class="n">Perp</span><span class="y">Exa</span><span class="n">Para</span><span class="n">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#3DBE9B"></span><span style="flex:1;min-width:0">What does Stax charge and what is included?</span></span>
+      <span class="cat">Can agents find it?</span>
+      <span class="vis"><span class="track"><span style="width:73%;background:var(--green)"></span></span><span class="sc good">73</span></span>
+      <span class="eng"><span class="y">Perp</span><span class="y">Exa</span><span class="y">Para</span><span class="n">Tavi</span></span>
+    </div>
+
+    <div class="pr" style="border-bottom:0">
+      <span class="q"><span class="dot" style="background:#2A9D82"></span><span style="flex:1;min-width:0">Which tool shows which pages an AI engine cited?</span></span>
+      <span class="cat">Category discovery</span>
+      <span class="vis"><span class="track"><span style="width:0%"></span></span><span class="sc" style="color:var(--faint)">—</span></span>
+      <span class="eng"><span style="font-size:13px;color:var(--amber);padding:0">prompt rewritten since</span></span>
+    </div>
+  </div>
+</div>
+</section>

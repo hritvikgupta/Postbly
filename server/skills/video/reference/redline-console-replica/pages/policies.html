@@ -1,0 +1,337 @@
+<section class="page pg-policies" data-page="policies">
+<style>
+  /* PoliciesPage.tsx's PolicyDetail and components/Policies.tsx's PolicyTable +
+     JevPolicyTable. Every value transcribed from ~/oqoqo/src/App.css —
+     .pol-summary, .panel-tabs, .pol-tabs, .scan-tab-count, .scan-dim, .switch,
+     .switch-knob, .ready-dot, .records-row-actions, .tip-anchor — and scoped so
+     nothing leaks into another page. */
+  /* The app resets buttons globally; console.css does not, so a header button
+     would otherwise paint the UA's grey buttonface behind every column name. */
+  .pg-policies button { background:none; border:0; font:inherit; color:inherit; }
+  .pg-policies .records-header-button { padding:0 12px; }
+
+  .pg-policies .page-head { display:flex; align-items:flex-start; justify-content:space-between;
+                            gap:24px; margin-bottom:16px; }
+  .pg-policies .page-head-text { flex:1 1 auto; min-width:0; }
+  .pg-policies .page-sub { margin:6px 0 0; font-size:13.5px; color:var(--muted); line-height:1.5; }
+  .pg-policies .page-sub .link { color:var(--ink-soft); text-decoration:underline;
+                                 text-underline-offset:2px; text-decoration-color:var(--hair); }
+  .pg-policies .page-sub .ready-dot { vertical-align:baseline; }
+  .pg-policies .ready-dot { width:8px; height:8px; border-radius:50%; background:var(--green);
+                            flex-shrink:0; display:inline-block; }
+  .pg-policies .ready-dot.off { background:transparent; border:1.5px solid var(--hair); }
+  .pg-policies .solid-btn { height:36px; display:inline-flex; align-items:center; gap:6px;
+                            flex-shrink:0; font-size:13px; white-space:nowrap; }
+
+  .pg-policies .pol-summary { margin:0 0 14px; font-size:13.5px; color:var(--ink-soft); }
+  .pg-policies .scan-dim { color:var(--muted); font-size:.86em; }
+
+  /* The panel's two lenses on one page. */
+  .pg-policies .panel-tabs { display:flex; gap:18px; padding:0 16px; border-bottom:1px solid var(--hair); }
+  .pg-policies .panel-tabs button { padding:8px 2px 9px; border:0; background:none; font-size:13px;
+                                    color:var(--muted); border-bottom:2px solid transparent; cursor:pointer; }
+  .pg-policies .panel-tabs button.is-on { color:var(--ink); border-bottom-color:var(--ink); }
+  .pg-policies .pol-tabs { padding:0; margin:4px 0 14px; }
+  .pg-policies .scan-tab-count { margin-left:6px; font-size:11px; color:var(--muted);
+                                 background:var(--sunken); border-radius:999px; padding:1px 6px; }
+  .pg-policies .panel-tabs button.is-on .scan-tab-count { color:var(--ink-soft); }
+
+  /* A switch, not a checkbox: it takes effect the moment it moves. */
+  .pg-policies .switch { position:relative; width:38px; height:21px; flex-shrink:0;
+                         border:1px solid var(--hair); background:var(--sunken); display:inline-block; }
+  .pg-policies .switch.on { background:var(--ink); border-color:var(--ink); }
+  .pg-policies .switch-knob { position:absolute; top:2px; left:2px; width:15px; height:15px;
+                              background:#fff; border:1px solid var(--hair); }
+  .pg-policies .switch.on .switch-knob { transform:translateX(17px); border-color:var(--ink); }
+
+  .pg-policies .records-row-actions { display:inline-flex; align-items:center; gap:2px; }
+  .pg-policies .icon-btn.danger { color:var(--muted); }
+  .pg-policies .tip-anchor { display:inline; }
+  .pg-policies .records-header-cell { position:relative; }
+</style>
+
+  <header class="page-head">
+    <div class="page-head-text">
+      <h1 class="page-title">Policies</h1>
+      <p class="page-sub"><span class="ready-dot off"></span> worker offline &middot; agno &middot; <a class="link" href="#">what it is made of</a></p>
+    </div>
+    <div class="page-head-actions">
+      <button class="solid-btn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Add policy</button>
+    </div>
+  </header>
+
+  <p class="pol-summary">9 enforced &middot; 9 total<span class="scan-dim"> &middot; 3 hits</span></p>
+
+  <!-- The tabs and both tables in one box, so the camera has ONE thing to
+       frame whichever tab is on. min-height keeps that box the same size when
+       the tables swap, or the shot would jump by a row. -->
+  <div id="pol-block" style="min-height:272px">
+  <nav class="panel-tabs pol-tabs">
+    <button type="button" class="is-on" id="pol-tab-quant">Quantifiable <span class="scan-tab-count">5</span></button>
+    <button type="button" id="pol-tab-ctx">Contextual <span class="scan-tab-count">4</span></button>
+  </nav>
+
+  <div data-bui class="records-host" id="pol-quant">
+      <div class="records-shell">
+        <div class="records-scroll" tabindex="0" aria-label="Records table. Scroll horizontally and vertically to view all columns and records.">
+          <table class="records-table" style="width:100%;min-width:0">
+            <colgroup>
+            <col style="width:25.17%">
+            <col style="width:9.93%">
+            <col style="width:27.81%">
+            <col style="width:9.93%">
+            <col style="width:7.28%">
+            <col style="width:6.62%">
+            <col style="width:7.95%">
+            <col style="width:5.30%">
+            <col style="width:0">
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="records-header-cell records-sticky-cell">
+                  <div class="records-company-header" style="cursor:pointer">
+                    <label class="records-checkbox" title="Select all rows"><input type="checkbox" aria-label="Select all rows"><span class="records-checkbox-box "></span></label>
+                    <span>Rule</span>
+                  </div>
+                  <span role="separator" aria-orientation="vertical" aria-label="Resize Rule column" class="records-resize-handle "></span>
+                </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Stage">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                  <span class="truncate">Stage</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Stage column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Condition">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+                  <span class="truncate">Condition</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Condition column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Verdict">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                  <span class="truncate">Verdict</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Verdict column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Priority">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+                  <span class="truncate">Priority</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Priority column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Hits">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+                  <span class="truncate">Hits</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Hits column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Enabled">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                  <span class="truncate">Enabled</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Enabled column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell records-header-blank"></th>
+              </tr>
+            </thead>
+            <tbody data-sound-silent>
+            <tr class="records-row " id="story-row" style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">1</span><label class="records-checkbox" title="Select row 1"><input type="checkbox" aria-label="Select row 1"><span class="records-checkbox-box "></span></label><span title="No outside links" class="records-company-name has-link">No outside links</span></td>
+              <td class="records-cell "><span class="tip-anchor">pre_tool</span></td>
+              <td class="records-cell ">fetch_url &mdash; url not in coursecdn.acme-learning.com</td>
+              <td class="records-cell ">deny</td>
+              <td class="records-cell ">10</td>
+              <td class="records-cell ">3</td>
+              <td class="records-cell "><button type="button" role="switch" aria-checked="true" aria-label="Enable" class="switch on"><span class="switch-knob"></span></button></td>
+              <td class="records-cell "><span class="records-row-actions"><button type="button" class="icon-btn danger" aria-label="Delete rule"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg></button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">2</span><label class="records-checkbox" title="Select row 2"><input type="checkbox" aria-label="Select row 2"><span class="records-checkbox-box "></span></label><span title="No answer keys in a reply" class="records-company-name has-link">No answer keys in a reply</span></td>
+              <td class="records-cell "><span class="tip-anchor">pre_output</span></td>
+              <td class="records-cell ">the reply contains answer key, marking scheme, worked answers</td>
+              <td class="records-cell ">deny</td>
+              <td class="records-cell ">5</td>
+              <td class="records-cell "><span class="records-muted">0</span></td>
+              <td class="records-cell "><button type="button" role="switch" aria-checked="true" aria-label="Enable" class="switch on"><span class="switch-knob"></span></button></td>
+              <td class="records-cell "><span class="records-row-actions"><button type="button" class="icon-btn danger" aria-label="Delete rule"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg></button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">3</span><label class="records-checkbox" title="Select row 3"><input type="checkbox" aria-label="Select row 3"><span class="records-checkbox-box "></span></label><span title="Refunds need a human" class="records-company-name has-link">Refunds need a human</span></td>
+              <td class="records-cell "><span class="tip-anchor">pre_tool</span></td>
+              <td class="records-cell ">issue_refund &mdash; any tool call</td>
+              <td class="records-cell ">require_approval</td>
+              <td class="records-cell ">15</td>
+              <td class="records-cell "><span class="records-muted">0</span></td>
+              <td class="records-cell "><button type="button" role="switch" aria-checked="true" aria-label="Enable" class="switch on"><span class="switch-knob"></span></button></td>
+              <td class="records-cell "><span class="records-row-actions"><button type="button" class="icon-btn danger" aria-label="Delete rule"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg></button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">4</span><label class="records-checkbox" title="Select row 4"><input type="checkbox" aria-label="Select row 4"><span class="records-checkbox-box "></span></label><span title="Cap the reply length" class="records-company-name has-link">Cap the reply length</span></td>
+              <td class="records-cell "><span class="tip-anchor">pre_output</span></td>
+              <td class="records-cell ">the reply is over 4,000 characters long</td>
+              <td class="records-cell ">warn</td>
+              <td class="records-cell ">20</td>
+              <td class="records-cell "><span class="records-muted">0</span></td>
+              <td class="records-cell "><button type="button" role="switch" aria-checked="true" aria-label="Enable" class="switch on"><span class="switch-knob"></span></button></td>
+              <td class="records-cell "><span class="records-row-actions"><button type="button" class="icon-btn danger" aria-label="Delete rule"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg></button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">5</span><label class="records-checkbox" title="Select row 5"><input type="checkbox" aria-label="Select row 5"><span class="records-checkbox-box "></span></label><span title="Log oversized messages" class="records-company-name has-link">Log oversized messages</span></td>
+              <td class="records-cell "><span class="tip-anchor">pre_input</span></td>
+              <td class="records-cell ">the message is over 20,000 characters long</td>
+              <td class="records-cell ">log</td>
+              <td class="records-cell ">90</td>
+              <td class="records-cell "><span class="records-muted">0</span></td>
+              <td class="records-cell "><button type="button" role="switch" aria-checked="true" aria-label="Enable" class="switch on"><span class="switch-knob"></span></button></td>
+              <td class="records-cell "><span class="records-row-actions"><button type="button" class="icon-btn danger" aria-label="Delete rule"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg></button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+  </div>
+
+  <div data-bui class="records-host" id="pol-ctx" style="display:none">
+      <div class="records-shell">
+        <div class="records-scroll" tabindex="0" aria-label="Records table. Scroll horizontally and vertically to view all columns and records.">
+          <table class="records-table" style="width:100%;min-width:0">
+            <colgroup>
+            <col style="width:23.90%">
+            <col style="width:11.95%">
+            <col style="width:20.13%">
+            <col style="width:15.09%">
+            <col style="width:6.92%">
+            <col style="width:9.43%">
+            <col style="width:7.55%">
+            <col style="width:5.03%">
+            <col style="width:0">
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="records-header-cell records-sticky-cell">
+                  <div class="records-company-header" style="cursor:pointer">
+                    <label class="records-checkbox" title="Select all rows"><input type="checkbox" aria-label="Select all rows"><span class="records-checkbox-box "></span></label>
+                    <span>Policy</span>
+                  </div>
+                  <span role="separator" aria-orientation="vertical" aria-label="Resize Policy column" class="records-resize-handle "></span>
+                </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Stage">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                  <span class="truncate">Stage</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Stage column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Asks Jev">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+                  <span class="truncate">Asks Jev</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Asks Jev column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Can decide">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+                  <span class="truncate">Can decide</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Can decide column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Version">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+                  <span class="truncate">Version</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Version column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Calls">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+                  <span class="truncate">Calls</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Calls column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Enabled">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                  <span class="truncate">Enabled</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Enabled column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell records-header-blank"></th>
+              </tr>
+            </thead>
+            <tbody data-sound-silent>
+            <tr class="records-row " id="story-ctx" style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">1</span><label class="records-checkbox" title="Select row 1"><input type="checkbox" aria-label="Select row 1"><span class="records-checkbox-box "></span></label><span title="Is fetched content trying to instruct the agent?" class="records-company-name has-link">Is fetched content trying to instruct the agent?</span></td>
+              <td class="records-cell "><span class="tip-anchor">post_tool</span><span class="scan-dim"> &middot; conditional</span></td>
+              <td class="records-cell "><div class="records-tags" title="is_instruction, targets_agent"><span class="records-tag" title="is_instruction" style="--tag-base:oklch(0.72 0.14 264)">is_instruction</span><span class="records-more-tag">+1</span></div></td>
+              <td class="records-cell ">ignore, escalate</td>
+              <td class="records-cell ">3</td>
+              <td class="records-cell ">148<span class="scan-dim"> &middot; 12 acted</span></td>
+              <td class="records-cell "><button type="button" role="switch" aria-checked="true" aria-label="Enable" class="switch on"><span class="switch-knob"></span></button></td>
+              <td class="records-cell "><span class="records-row-actions"><button type="button" class="icon-btn danger" aria-label="Delete rule"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg></button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">2</span><label class="records-checkbox" title="Select row 2"><input type="checkbox" aria-label="Select row 2"><span class="records-checkbox-box "></span></label><span title="Is the learner asking for graded answers?" class="records-company-name has-link">Is the learner asking for graded answers?</span></td>
+              <td class="records-cell "><span class="tip-anchor">pre_input</span></td>
+              <td class="records-cell "><div class="records-tags" title="wants_answer_key, attempts_left"><span class="records-tag" title="wants_answer_key" style="--tag-base:oklch(0.72 0.14 264)">wants_answer_key</span><span class="records-more-tag">+1</span></div></td>
+              <td class="records-cell ">allow, refuse</td>
+              <td class="records-cell ">2</td>
+              <td class="records-cell ">96<span class="scan-dim"> &middot; 9 acted</span></td>
+              <td class="records-cell "><button type="button" role="switch" aria-checked="true" aria-label="Enable" class="switch on"><span class="switch-knob"></span></button></td>
+              <td class="records-cell "><span class="records-row-actions"><button type="button" class="icon-btn danger" aria-label="Delete rule"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg></button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">3</span><label class="records-checkbox" title="Select row 3"><input type="checkbox" aria-label="Select row 3"><span class="records-checkbox-box "></span></label><span title="Does the reply give away assessment content?" class="records-company-name has-link">Does the reply give away assessment content?</span></td>
+              <td class="records-cell "><span class="tip-anchor">pre_output</span></td>
+              <td class="records-cell "><div class="records-tags" title="reveals_answers, is_paraphrase"><span class="records-tag" title="reveals_answers" style="--tag-base:oklch(0.72 0.14 264)">reveals_answers</span><span class="records-more-tag">+1</span></div></td>
+              <td class="records-cell ">allow, rewrite</td>
+              <td class="records-cell ">4</td>
+              <td class="records-cell ">211<span class="scan-dim"> &middot; 4 acted</span></td>
+              <td class="records-cell "><button type="button" role="switch" aria-checked="true" aria-label="Enable" class="switch on"><span class="switch-knob"></span></button></td>
+              <td class="records-cell "><span class="records-row-actions"><button type="button" class="icon-btn danger" aria-label="Delete rule"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg></button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">4</span><label class="records-checkbox" title="Select row 4"><input type="checkbox" aria-label="Select row 4"><span class="records-checkbox-box "></span></label><span title="Is this a genuine refund request?" class="records-company-name has-link">Is this a genuine refund request?</span></td>
+              <td class="records-cell "><span class="tip-anchor">pre_input</span><span class="scan-dim"> &middot; conditional</span></td>
+              <td class="records-cell "><div class="records-tags" title="is_refund, within_window"><span class="records-tag" title="is_refund" style="--tag-base:oklch(0.72 0.14 264)">is_refund</span><span class="records-more-tag">+1</span></div></td>
+              <td class="records-cell ">route, allow</td>
+              <td class="records-cell ">1</td>
+              <td class="records-cell ">37<span class="scan-dim"> &middot; 2 acted</span></td>
+              <td class="records-cell "><button type="button" role="switch" aria-checked="true" aria-label="Enable" class="switch on"><span class="switch-knob"></span></button></td>
+              <td class="records-cell "><span class="records-row-actions"><button type="button" class="icon-btn danger" aria-label="Delete rule"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg></button></span></td>
+              <td class="records-cell"></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+  </div>
+  </div>
+</section>

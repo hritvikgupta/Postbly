@@ -1,0 +1,145 @@
+<!-- Overview — transcribed from ~/geo-console/src/pages/Overview.tsx
+     Six headline cards, then Section+Strip for the six metrics, then the
+     two-column search-run section (EnginesPanel compact | ReportPanel). -->
+<section class="page" data-page="overview">
+<style>
+.pg-overview { display:flex; flex-direction:column; gap:16px; }
+.pg-overview .cards { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:9px; }
+.pg-overview .mcard { padding:11px 12px 13px; min-width:0; }
+.pg-overview .mcard-l { font-size:13px; font-weight:500; color:var(--ink); line-height:1.4; min-height:30px; }
+.pg-overview .mcard-v { font-size:22px; font-weight:400; font-family:var(--mono); margin-top:6px; color:var(--ink); }
+.pg-overview .mcard-n { font-size:12px; color:var(--faint); margin-top:5px; line-height:1.45; }
+
+.pg-overview .sec { overflow:hidden; }
+.pg-overview .sec-h { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:16px 20px; border-bottom:1px solid var(--line); }
+.pg-overview .sec-sub { font-size:13.5px; color:var(--faint); margin-top:3px; }
+.pg-overview .sec-open { flex:none; border:0; background:transparent; font-family:inherit; font-size:14px; font-weight:500; color:var(--ink2); }
+
+.pg-overview .strip { display:flex; }
+.pg-overview .strip-i { flex:1 1 0; min-width:0; border:0; border-bottom:2px solid transparent; background:transparent; font:inherit; color:inherit; text-align:left; padding:10px 13px 11px; display:flex; flex-direction:column; gap:6px; }
+.pg-overview .strip-l { display:flex; align-items:flex-start; gap:6px; min-height:30px; }
+.pg-overview .strip-name { font-size:13.5px; color:var(--ink); line-height:1.4; }
+.pg-overview .gate { font-size:10.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--amber); border:1px solid var(--line); border-radius:3px; padding:0 4px; flex:none; }
+.pg-overview .strip-v { display:flex; align-items:baseline; gap:8px; }
+.pg-overview .strip-s { font-family:var(--mono); font-size:19px; }
+.pg-overview .strip-w { font-size:11px; color:var(--faint); white-space:nowrap; }
+
+.pg-overview .split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.pg-overview .split-l { min-width:0; border-right:1px solid var(--line); }
+.pg-overview .split-r { min-width:0; }
+.pg-overview .ph { font-size:15px; font-weight:500; }
+.pg-overview .eg-h, .pg-overview .eg-r { display:grid; grid-template-columns:76px 48px 44px 46px minmax(0,1.1fr) minmax(0,1.4fr); gap:12px; }
+.pg-overview .eg-h { padding:9px 16px; background:var(--surface-alt); border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); border-top:0; }
+.pg-overview .eg-r { padding:11px 16px; border-bottom:1px solid var(--line-soft); font-size:14px; line-height:1.55; align-items:start; }
+.pg-overview .eg-m { font-family:var(--mono); }
+.pg-overview .eg-u { display:block; color:var(--ink2); text-decoration:none; font-family:var(--mono); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pg-overview .eg-c { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pg-overview .rep { padding:18px 18px 22px; max-width:900px; }
+.pg-overview .rep-head { font-size:17px; font-weight:400; line-height:1.5; color:var(--ink); }
+.pg-overview .rep-verdict { margin:7px 0 0; font-size:14.5px; line-height:1.6; color:var(--ink3); }
+.pg-overview .rep-lab { font-size:13px; font-weight:500; color:var(--ink); margin:20px 0 9px; }
+.pg-overview .rep-list { margin:0; padding-left:21px; font-size:14.5px; line-height:1.6; color:var(--ink3); display:flex; flex-direction:column; gap:7px; }
+.pg-overview .rep-trace { margin-top:16px; border:0; background:transparent; padding:0; font:inherit; font-size:13.5px; color:var(--muted3); }
+.pg-overview .good { color:var(--green); } .pg-overview .warn { color:var(--amber); } .pg-overview .bad { color:var(--red); }
+</style>
+
+<div class="pg-overview">
+
+  <!-- all six across one row — the headline numbers read as a single line -->
+  <div class="cards">
+    <div class="card mcard"><div class="mcard-l">Prompt appearances</div><div class="mcard-v">34</div><div class="mcard-n">of 48 tracked prompts your site appears for</div></div>
+    <div class="card mcard"><div class="mcard-l">Visibility score</div><div class="mcard-v">71</div><div class="mcard-n">% of tracked prompts where you appear</div></div>
+    <div class="card mcard"><div class="mcard-l">Citation rate</div><div class="mcard-v">38%</div><div class="mcard-n">third-party pages naming you</div></div>
+    <div class="card mcard"><div class="mcard-l">AI visibility score</div><div class="mcard-v">60</div><div class="mcard-n">the six standard metrics</div></div>
+    <div class="card mcard"><div class="mcard-l">Site GEO score</div><div class="mcard-v">82</div><div class="mcard-n">five-layer diagnosis</div></div>
+    <div class="card mcard"><div class="mcard-l">Runs measured</div><div class="mcard-v">48</div><div class="mcard-n">tracked prompts scored this run</div></div>
+  </div>
+
+  <div class="card sec">
+    <div class="sec-h">
+      <div>
+        <div class="t-display">The six standard metrics</div>
+        <div class="sec-sub">Scored 6 Sep 14:12 · 214 of the site's pages read as a crawler</div>
+      </div>
+      <button class="sec-open">See the results →</button>
+    </div>
+    <div class="strip">
+      <button class="strip-i"><span class="strip-l"><span class="strip-name">Third-party mentions</span></span><span class="strip-v"><span class="strip-s good">78</span><span class="strip-w">weight 30</span></span></button>
+      <button class="strip-i"><span class="strip-l"><span class="strip-name">Crawlable without JavaScript</span><span class="gate">gate</span></span><span class="strip-v"><span class="strip-s bad">34</span><span class="strip-w">weight 22</span></span></button>
+      <button class="strip-i"><span class="strip-l"><span class="strip-name">Who owns the tracked prompts</span></span><span class="strip-v"><span class="strip-s warn">52</span><span class="strip-w">weight 18</span></span></button>
+      <button class="strip-i"><span class="strip-l"><span class="strip-name">Specific checkable claims</span></span><span class="strip-v"><span class="strip-s warn">61</span><span class="strip-w">weight 14</span></span></button>
+      <button class="strip-i"><span class="strip-l"><span class="strip-name">JSON-LD structured data</span></span><span class="strip-v"><span class="strip-s good">74</span><span class="strip-w">weight 10</span></span></button>
+      <button class="strip-i"><span class="strip-l"><span class="strip-name">Crawler policy</span></span><span class="strip-v"><span class="strip-s warn">58</span><span class="strip-w">weight 6</span></span></button>
+    </div>
+  </div>
+
+  <div class="card sec">
+    <div class="sec-h">
+      <div>
+        <div class="t-display">Search engines</div>
+        <div class="sec-sub">Search run 12 · 6 Sep 14:12 · scored <span class="mono warn">58</span></div>
+      </div>
+      <button class="sec-open">See the results →</button>
+    </div>
+    <div class="split">
+      <div class="split-l">
+        <div class="ph" style="padding:12px 16px 10px">By engine</div>
+        <div class="eg-h"><span>Engine</span><span>Asked</span><span>You</span><span>Rate</span><span>Your pages</span><span>Ranking instead</span></div>
+        <div class="eg-r">
+          <span>Perplexity</span><span class="eg-m">48</span><span class="eg-m good">34</span><span class="eg-m good">71%</span>
+          <span style="font-size:13.5px;color:var(--muted2);min-width:0">
+            <a class="eg-u" href="#">12× /pricing</a><a class="eg-u" href="#">7× /docs/scoring</a><a class="eg-u" href="#">4× /compare</a></span>
+          <span style="font-size:13px;color:var(--muted2);min-width:0">
+            <span class="eg-c">northpeak.io <span style="color:var(--faint)">(9)</span></span>
+            <span class="eg-c">profound.so <span style="color:var(--faint)">(6)</span></span>
+            <span class="eg-c">peec.ai <span style="color:var(--faint)">(4)</span></span></span>
+        </div>
+        <div class="eg-r">
+          <span>Exa</span><span class="eg-m">48</span><span class="eg-m good">29</span><span class="eg-m warn">60%</span>
+          <span style="font-size:13.5px;color:var(--muted2);min-width:0">
+            <a class="eg-u" href="#">9× /docs/scoring</a><a class="eg-u" href="#">5× /blog/citations</a></span>
+          <span style="font-size:13px;color:var(--muted2);min-width:0">
+            <span class="eg-c">northpeak.io <span style="color:var(--faint)">(11)</span></span>
+            <span class="eg-c">otterly.ai <span style="color:var(--faint)">(7)</span></span>
+            <span class="eg-c">scrunchai.com <span style="color:var(--faint)">(3)</span></span></span>
+        </div>
+        <div class="eg-r">
+          <span>Parallel</span><span class="eg-m">48</span><span class="eg-m good">22</span><span class="eg-m warn">46%</span>
+          <span style="font-size:13.5px;color:var(--muted2);min-width:0">
+            <a class="eg-u" href="#">6× /pricing</a><a class="eg-u" href="#">3× /</a></span>
+          <span style="font-size:13px;color:var(--muted2);min-width:0">
+            <span class="eg-c">profound.so <span style="color:var(--faint)">(13)</span></span>
+            <span class="eg-c">vantage.co <span style="color:var(--faint)">(8)</span></span>
+            <span class="eg-c">northpeak.io <span style="color:var(--faint)">(5)</span></span></span>
+        </div>
+        <div class="eg-r" style="border-bottom:0">
+          <span>Tavily</span><span class="eg-m">48</span><span class="eg-m good">31</span><span class="eg-m warn">65%</span>
+          <span style="font-size:13.5px;color:var(--muted2);min-width:0">
+            <a class="eg-u" href="#">10× /docs/scoring</a><a class="eg-u" href="#">6× /compare</a></span>
+          <span style="font-size:13px;color:var(--muted2);min-width:0">
+            <span class="eg-c">peec.ai <span style="color:var(--faint)">(10)</span></span>
+            <span class="eg-c">northpeak.io <span style="color:var(--faint)">(6)</span></span>
+            <span class="eg-c">otterly.ai <span style="color:var(--faint)">(2)</span></span></span>
+        </div>
+      </div>
+      <div class="split-r">
+        <div class="ph" style="padding:12px 18px 0">Report</div>
+        <div class="rep">
+          <div class="rule">
+            <div class="rep-head">You are named on most prompts, but cited on few.</div>
+            <p class="rep-verdict">Across 48 prompts and four engines, Stax appeared in 71% of Perplexity answers and 46% of Parallel's. Where you are named without a link, the engine is describing you from memory rather than from a page it read.</p>
+          </div>
+          <div class="rep-lab">What to do</div>
+          <ol class="rep-list">
+            <li>Publish a comparison page for Northpeak and Profound, the two vendors agents pair you with.</li>
+            <li>Make pricing machine-readable so engines stop quoting the 2024 figure.</li>
+            <li>Name the four engines you support in the docs, not only in marketing copy.</li>
+          </ol>
+          <button class="rep-trace">▸ Full trace · 148 lines</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</section>

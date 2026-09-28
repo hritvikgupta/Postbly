@@ -1,0 +1,312 @@
+<!-- Search engines — transcribed from ~/geo-console/src/pages/SearchEngines.tsx
+     Score header (dot + title + meta + Rerun + mono score) → IndexingNote when
+     score < 70 → the four tabs → the active tab's panel.
+     The responses grid keeps the source's own rule, repeat(auto-fit,minmax(420px,1fr)),
+     so the column count resolves from the viewport exactly as it does in the app. -->
+<section class="page" data-page="search">
+<style>
+.pg-search .sc-h { display:flex; align-items:center; gap:10px; padding:13px 16px; }
+.pg-search .sc-dot { width:7px; height:7px; border-radius:99px; background:var(--accent); flex:none; }
+.pg-search .sc-meta { font-size:12.5px; color:var(--faint); }
+.pg-search .sc-rerun { margin-left:auto; border:1px solid var(--line); background:#fff; border-radius:7px; padding:6px 11px; font:inherit; font-size:12.5px; font-weight:500; color:var(--ink2); white-space:nowrap; }
+.pg-search .sc-score { font-family:var(--mono); font-size:26px; }
+.pg-search .idx { padding:9px 16px; border-top:1px solid var(--line); background:var(--surface-alt); font-size:13px; line-height:1.55; color:var(--muted2); }
+
+.pg-search .tabs { display:flex; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.pg-search .tb { flex:1 1 0; min-width:0; border:0; border-bottom:2px solid transparent; background:transparent; font:inherit; color:inherit; text-align:left; padding:10px 14px 9px; display:flex; flex-direction:column; gap:3px; }
+.pg-search .tb.on { border-bottom-color:var(--accent); background:var(--surface-alt); }
+.pg-search .tb-l { font-size:14px; font-weight:400; color:var(--ink); }
+.pg-search .tb.on .tb-l { font-weight:500; }
+.pg-search .tb-n { font-size:12px; color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+.pg-search .tabpane { display:none; } .pg-search .tabpane.on { display:block; }
+
+/* responses — the source's own grid rule, verbatim */
+.pg-search .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:14px; padding:14px 16px 16px; }
+.pg-search .ep { display:flex; flex-direction:column; min-width:0; height:600px; overflow:hidden; }
+.pg-search .ep-h { flex:none; padding:10px 12px; border-bottom:1px solid var(--line); background:#fff; display:flex; align-items:center; gap:8px; }
+.pg-search .ep-dot { width:8px; height:8px; border-radius:99px; flex:none; }
+.pg-search .ep-name { font-size:14px; font-weight:500; flex:none; }
+.pg-search .ep-count { font-family:var(--mono); font-size:12.5px; color:var(--muted3); min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pg-search .ep-view { margin-left:auto; flex:none; display:flex; gap:2px; background:var(--line-soft); border-radius:5px; padding:2px; }
+.pg-search .ep-view b { border:0; font-family:inherit; font-size:11px; font-weight:500; letter-spacing:.05em; padding:3px 8px; border-radius:4px; color:var(--muted3); text-transform:uppercase; }
+.pg-search .ep-view b.on { background:#fff; color:var(--ink); }
+.pg-search .ep-b { flex:1; min-height:0; overflow:hidden; padding:14px 12px; display:flex; flex-direction:column; gap:18px; background:var(--bg); }
+.pg-search .xch { display:flex; flex-direction:column; gap:7px; }
+.pg-search .q { align-self:flex-end; max-width:92%; background:var(--ink2); color:#fff; border-radius:12px 12px 3px 12px; padding:8px 11px; font-size:13.5px; line-height:1.45; }
+.pg-search .a { align-self:stretch; min-width:0; background:#fff; border:1px solid var(--line); border-radius:12px 12px 12px 3px; padding:10px 12px; }
+.pg-search .ans { font-size:13.5px; line-height:1.6; color:var(--label); }
+.pg-search .ans p { margin:0 0 9px; } .pg-search .ans p:last-child { margin-bottom:0; }
+.pg-search .ans strong { font-weight:600; color:var(--ink); }
+.pg-search .lab { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); font-family:var(--mono); }
+.pg-search .rcs { margin-top:10px; display:flex; flex-direction:column; gap:10px; }
+.pg-search .rc { border-left:2px solid var(--line-soft); padding-left:9px; min-width:0; }
+.pg-search .rc-t { display:flex; gap:6px; align-items:baseline; min-width:0; }
+.pg-search .rc-i { font-family:var(--mono); font-size:11px; color:var(--faint); }
+.pg-search .rc-a { font-size:14px; font-weight:600; color:var(--ink2); text-decoration:none; line-height:1.35; }
+.pg-search .rc-u { display:block; font-family:var(--mono); font-size:12px; color:var(--muted3); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px; }
+.pg-search .fld { margin-top:3px; font-size:13px; line-height:1.5; color:var(--muted2); word-break:break-word; }
+.pg-search .fld i { font-family:var(--mono); font-size:11px; color:var(--faint); font-style:normal; }
+.pg-search .fldb { margin-top:5px; }
+.pg-search .fldb div.v { font-size:13px; color:var(--label); line-height:1.5; }
+.pg-search .ep-f { margin-top:8px; display:flex; align-items:center; gap:8px; font-size:12px; font-family:var(--mono); color:var(--faint); }
+.pg-search .ep-f .ms { margin-left:auto; }
+
+/* by engine / by prompt tables */
+.pg-search .eg-h, .pg-search .eg-r { display:grid; grid-template-columns:120px 90px 90px 80px minmax(0,2fr) minmax(0,2fr); gap:12px; }
+.pg-search .eg-h { padding:9px 16px; background:var(--surface-alt); border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); }
+.pg-search .eg-r { padding:11px 16px; border-bottom:1px solid var(--line-soft); font-size:14px; line-height:1.55; align-items:start; }
+.pg-search .m { font-family:var(--mono); }
+.pg-search .pr-tabs { display:flex; gap:8px; padding:12px 16px; }
+.pg-search .pr-tab { border:1px solid var(--line); background:#fff; color:var(--muted2); border-radius:5px; padding:5px 11px; font:inherit; font-size:13px; font-weight:500; }
+.pg-search .pr-tab.on { border-color:var(--ink); background:var(--ink); color:#fff; }
+.pg-search .pr-row { padding:11px 16px; border-bottom:1px solid var(--line-soft); display:flex; align-items:baseline; gap:14px; }
+.pg-search .pr-q { font-size:14px; color:var(--ink); min-width:0; flex:1; }
+.pg-search .pr-e { font-size:12.5px; color:var(--muted3); white-space:nowrap; }
+.pg-search .rep { padding:18px 18px 22px; max-width:900px; }
+.pg-search .rep-h { font-size:17px; font-weight:400; line-height:1.5; color:var(--ink); }
+.pg-search .rep-v { margin:7px 0 0; font-size:14.5px; line-height:1.6; color:var(--ink3); }
+.pg-search .rep-l { font-size:13px; font-weight:500; color:var(--ink); margin:20px 0 9px; }
+.pg-search .rep-o { margin:0; padding-left:21px; font-size:14.5px; line-height:1.6; color:var(--ink3); display:flex; flex-direction:column; gap:7px; }
+.pg-search .rep-t { margin-top:16px; font-size:13.5px; color:var(--muted3); }
+.pg-search .good { color:var(--green); } .pg-search .warn { color:var(--amber); } .pg-search .bad { color:var(--red); } .pg-search .yes { color:var(--green); font-weight:700; } .pg-search .no { color:var(--faint); }
+</style>
+
+<div class="card pg-search" style="overflow:hidden">
+  <!-- the run on screen, and the agent's score of it -->
+  <div class="sc-h">
+    <span class="sc-dot"></span>
+    <div class="t-display">Search visibility — the agent's score</div>
+    <span class="sc-meta">6 Sep 14:12 · openai/gpt-5.6-luna · 27 turns · 3m 4s</span>
+    <button class="sc-rerun">↻ Rerun analysis</button>
+    <span class="sc-score warn">58</span>
+  </div>
+  <div class="idx">Search engines take days, sometimes weeks, to find and rank new pages, so this score can stay low for a while after you ship fixes. Be patient, and apply the open tasks as soon as you can.</div>
+
+  <div class="tabs">
+    <button class="tb on" data-tab="responses"><span class="tb-l">Engine responses</span><span class="tb-n">192 of 192 kept</span></button>
+    <button class="tb" data-tab="report"><span class="tb-l">Report</span><span class="tb-n">3 things to do</span></button>
+    <button class="tb" data-tab="engines"><span class="tb-l">By engine</span><span class="tb-n">4 of 4 answered</span></button>
+    <button class="tb" data-tab="prompts"><span class="tb-l">By prompt</span><span class="tb-n">48 prompts, engine by engine</span></button>
+  </div>
+
+  <!-- ── engine responses ─────────────────────────────────────────────── -->
+  <div class="tabpane on" data-pane="responses">
+    <div class="grid">
+
+      <!-- Perplexity — a chat completion: the message, then its citations -->
+      <div class="card ep">
+        <div class="ep-h">
+          <span class="ep-dot" style="background:var(--ink2)"></span>
+          <span class="ep-name">Perplexity</span><span class="ep-count">48</span>
+          <div class="ep-view"><b class="on">visual</b><b>json</b></div>
+        </div>
+        <div class="ep-b">
+          <div class="xch">
+            <div class="q">Which tools track how AI assistants describe my product?</div>
+            <div class="a">
+              <div class="ans"><p>A handful of tools watch how assistants answer buyer questions. <strong>Northpeak</strong> and <strong>Profound</strong> are the two named most often, and both report mentions and citations per engine. <strong>Stax</strong> covers the same ground and additionally scores the site itself, then hands the fixes to a coding agent. <strong>Peec</strong> and <strong>Otterly</strong> are lighter, and focus on mention counts rather than the pages behind them.</p></div>
+              <div class="rcs">
+                <div class="lab">citations · 3</div>
+                <div class="rc"><div class="rc-t"><span class="rc-i">1</span><a class="rc-a" href="#">What AI answer engines cite</a></div><a class="rc-u" href="#">https://northpeak.io/research/citations</a></div>
+                <div class="rc"><div class="rc-t"><span class="rc-i">2</span><a class="rc-a" href="#">Brand mentions in AI search</a></div><a class="rc-u" href="#">https://profound.so/blog/brand-mentions</a></div>
+                <div class="rc"><div class="rc-t"><span class="rc-i">3</span><a class="rc-a" href="#">How Stax measures visibility</a></div><a class="rc-u" href="#">https://usestax.com/docs/scoring</a></div>
+              </div>
+              <div class="ep-f"><span>openrouter.ai/api/v1/chat/completions</span><span class="ms">2.4s</span></div>
+            </div>
+          </div>
+          <div class="xch">
+            <div class="q">Best way to audit citations an agent used to answer</div>
+            <div class="a">
+              <div class="ans"><p>Start from the answer, not the keyword. Capture the engine's own citation list per prompt, then check which of your pages appear and which competitor pages took the slot. <strong>Northpeak</strong> and <strong>Profound</strong> both export this per run.</p></div>
+              <div class="rcs">
+                <div class="lab">citations · 2</div>
+                <div class="rc"><div class="rc-t"><span class="rc-i">1</span><a class="rc-a" href="#">Auditing AI answer sources</a></div><a class="rc-u" href="#">https://searchengineland.com/audit-ai-sources</a></div>
+                <div class="rc"><div class="rc-t"><span class="rc-i">2</span><a class="rc-a" href="#">Citation tracking, explained</a></div><a class="rc-u" href="#">https://peec.ai/product/citations</a></div>
+              </div>
+              <div class="ep-f"><span>openrouter.ai/api/v1/chat/completions</span><span class="ms">3.1s</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exa — a search response: fields beside, then the results array -->
+      <div class="card ep">
+        <div class="ep-h">
+          <span class="ep-dot" style="background:var(--green2)"></span>
+          <span class="ep-name">Exa</span><span class="ep-count">48</span>
+          <div class="ep-view"><b class="on">visual</b><b>json</b></div>
+        </div>
+        <div class="ep-b">
+          <div class="xch">
+            <div class="q">Which tools track how AI assistants describe my product?</div>
+            <div class="a">
+              <div class="fld"><i>requestId </i>b1f2a41c9d</div>
+              <div class="fld"><i>resolvedSearchType </i>neural</div>
+              <div class="fld"><i>autopromptString </i>Here are tools that monitor how AI assistants describe products:</div>
+              <div class="rcs">
+                <div class="lab">results · 3</div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">1</span><a class="rc-a" href="#">AI visibility monitoring</a></div>
+                  <a class="rc-u" href="#">https://northpeak.io/platform</a>
+                  <div class="fld"><i>publishedDate </i>2026-03-11</div><div class="fld"><i>score </i>0.842</div>
+                </div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">2</span><a class="rc-a" href="#">How answers pick their sources</a></div>
+                  <a class="rc-u" href="#">https://usestax.com/docs/scoring</a>
+                  <div class="fld"><i>publishedDate </i>2026-05-02</div><div class="fld"><i>score </i>0.795</div>
+                </div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">3</span><a class="rc-a" href="#">Tracking brand mentions</a></div>
+                  <a class="rc-u" href="#">https://otterly.ai/features</a>
+                  <div class="fld"><i>publishedDate </i>2025-12-18</div><div class="fld"><i>score </i>0.771</div>
+                </div>
+              </div>
+              <div class="ep-f"><span>api.exa.ai/search</span><span class="ms">1.2s</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Parallel — its own shape: search_id, then results with excerpt arrays -->
+      <div class="card ep">
+        <div class="ep-h">
+          <span class="ep-dot" style="background:var(--slate)"></span>
+          <span class="ep-name">Parallel</span><span class="ep-count">48</span>
+          <div class="ep-view"><b class="on">visual</b><b>json</b></div>
+        </div>
+        <div class="ep-b">
+          <div class="xch">
+            <div class="q">Which tools track how AI assistants describe my product?</div>
+            <div class="a">
+              <div class="fld"><i>search_id </i>prl_8f2a41</div>
+              <div class="rcs">
+                <div class="lab">results · 3</div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">1</span><a class="rc-a" href="#">Answer engine monitoring</a></div>
+                  <a class="rc-u" href="#">https://profound.so/product</a>
+                  <div class="fldb"><div class="lab">excerpts</div><div class="v">Tracks how often a brand is named across answer engines, and which pages are cited alongside it.</div></div>
+                </div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">2</span><a class="rc-a" href="#">Where AI answers come from</a></div>
+                  <a class="rc-u" href="#">https://northpeak.io/rank</a>
+                  <div class="fldb"><div class="lab">excerpts</div><div class="v">Ranks the sources an engine drew on for a given buyer question.</div></div>
+                </div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">3</span><a class="rc-a" href="#">Six metrics for AI search</a></div>
+                  <a class="rc-u" href="#">https://usestax.com/docs/scoring</a>
+                  <div class="fldb"><div class="lab">excerpts</div><div class="v">Scores the site on third-party mentions, crawlability, prompt ownership, claims, schema and crawler policy.</div></div>
+                </div>
+              </div>
+              <div class="ep-f"><span>api.parallel.ai/v1/search</span><span class="ms">3.1s</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tavily — query + answer + results, each with its own content/score -->
+      <div class="card ep">
+        <div class="ep-h">
+          <span class="ep-dot" style="background:var(--amber)"></span>
+          <span class="ep-name">Tavily</span><span class="ep-count">48</span>
+          <div class="ep-view"><b class="on">visual</b><b>json</b></div>
+        </div>
+        <div class="ep-b">
+          <div class="xch">
+            <div class="q">Which tools track how AI assistants describe my product?</div>
+            <div class="a">
+              <div class="fld"><i>query </i>Which tools track how AI assistants describe my product?</div>
+              <div class="fld"><i>response_time </i>1.8</div>
+              <div class="rcs">
+                <div class="lab">results · 3</div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">1</span><a class="rc-a" href="#">AI answer source tracking</a></div>
+                  <a class="rc-u" href="#">https://peec.ai/product/citations</a>
+                  <div class="fld"><i>content </i>Reports which URLs an assistant cited for each tracked question.</div>
+                  <div class="fld"><i>score </i>0.91</div>
+                </div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">2</span><a class="rc-a" href="#">Pages cited by AI search</a></div>
+                  <a class="rc-u" href="#">https://northpeak.io/cited</a>
+                  <div class="fld"><i>content </i>Lists the pages engines link to when they answer category questions.</div>
+                  <div class="fld"><i>score </i>0.88</div>
+                </div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">3</span><a class="rc-a" href="#">What Stax records per prompt</a></div>
+                  <a class="rc-u" href="#">https://usestax.com/docs/scoring</a>
+                  <div class="fld"><i>content </i>Mention, rank among sources, tone and citation, for every prompt and engine pair.</div>
+                  <div class="fld"><i>score </i>0.84</div>
+                </div>
+              </div>
+              <div class="ep-f"><span>api.tavily.com/search</span><span class="ms">1.8s</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── report ───────────────────────────────────────────────────────── -->
+  <div class="tabpane" data-pane="report">
+    <div class="rep">
+      <div class="rule">
+        <div class="rep-h">You are named on most prompts, but cited on few.</div>
+        <p class="rep-v">Across 48 prompts and four engines, Stax appeared in 71% of Perplexity's answers and 46% of Parallel's. Where you are named without a link, the engine is describing you from memory rather than from a page it read, and that is the gap the site fixes rather than the prompt set.</p>
+      </div>
+      <div class="rep-l">What to do</div>
+      <ol class="rep-o">
+        <li>Publish a comparison page for Northpeak and Profound, the two vendors agents pair you with.</li>
+        <li>Make pricing machine-readable so engines stop quoting the 2024 figure.</li>
+        <li>Name the four engines you support in the docs, not only in marketing copy.</li>
+      </ol>
+      <div class="rep-t">▸ Full trace · 148 lines</div>
+    </div>
+  </div>
+
+  <!-- ── by engine ────────────────────────────────────────────────────── -->
+  <div class="tabpane" data-pane="engines">
+    <div class="eg-h"><span>Engine</span><span>Answered</span><span>You appear</span><span>Rate</span><span>Your pages that showed</span><span>Sites ranking instead</span></div>
+    <div class="eg-r"><span>Perplexity</span><span class="m">48</span><span class="m good">34</span><span class="m good">71%</span>
+      <span style="font-size:13.5px;color:var(--muted2)"><a class="rc-u" href="#">12× usestax.com/pricing</a><a class="rc-u" href="#">7× usestax.com/docs/scoring</a></span>
+      <span style="font-size:13.5px;color:var(--muted2)">northpeak.io (9) · profound.so (6) · peec.ai (4)</span></div>
+    <div class="eg-r"><span>Exa</span><span class="m">48</span><span class="m good">29</span><span class="m warn">60%</span>
+      <span style="font-size:13.5px;color:var(--muted2)"><a class="rc-u" href="#">9× usestax.com/docs/scoring</a><a class="rc-u" href="#">5× usestax.com/blog/citations</a></span>
+      <span style="font-size:13.5px;color:var(--muted2)">northpeak.io (11) · otterly.ai (7) · scrunchai.com (3)</span></div>
+    <div class="eg-r"><span>Parallel</span><span class="m">48</span><span class="m good">22</span><span class="m warn">46%</span>
+      <span style="font-size:13.5px;color:var(--muted2)"><a class="rc-u" href="#">6× usestax.com/pricing</a><a class="rc-u" href="#">3× usestax.com/</a></span>
+      <span style="font-size:13.5px;color:var(--muted2)">profound.so (13) · vantage.co (8) · northpeak.io (5)</span></div>
+    <div class="eg-r" style="border-bottom:0"><span>Tavily</span><span class="m">48</span><span class="m good">31</span><span class="m warn">65%</span>
+      <span style="font-size:13.5px;color:var(--muted2)"><a class="rc-u" href="#">10× usestax.com/docs/scoring</a><a class="rc-u" href="#">6× usestax.com/compare</a></span>
+      <span style="font-size:13.5px;color:var(--muted2)">peec.ai (10) · northpeak.io (6) · otterly.ai (2)</span></div>
+  </div>
+
+  <!-- ── by prompt ────────────────────────────────────────────────────── -->
+  <div class="tabpane" data-pane="prompts">
+    <div class="pr-tabs"><button class="pr-tab on">All 48</button><button class="pr-tab">Missing on an engine 19</button></div>
+    <div class="pr-row"><span class="pr-q">Which tools track how AI assistants describe my product?</span>
+      <span class="pr-e">Perplexity <span class="yes">✓</span></span><span class="pr-e">Exa <span class="yes">✓</span></span><span class="pr-e">Parallel <span class="yes">✓</span></span><span class="pr-e">Tavily <span class="yes">✓</span></span></div>
+    <div class="pr-row"><span class="pr-q">Which GEO platform should a Series A team pick?</span>
+      <span class="pr-e">Perplexity <span class="yes">✓</span></span><span class="pr-e">Exa <span class="yes">✓</span></span><span class="pr-e">Parallel <span class="no">—</span></span><span class="pr-e">Tavily <span class="yes">✓</span></span></div>
+    <div class="pr-row"><span class="pr-q">Does Stax support Perplexity and Tavily runs?</span>
+      <span class="pr-e">Perplexity <span class="yes">✓</span></span><span class="pr-e">Exa <span class="yes">✓</span></span><span class="pr-e">Parallel <span class="yes">✓</span></span><span class="pr-e">Tavily <span class="yes">✓</span></span></div>
+    <div class="pr-row"><span class="pr-q">Stax vs building prompt monitoring in-house</span>
+      <span class="pr-e">Perplexity <span class="yes">✓</span></span><span class="pr-e">Exa <span class="no">—</span></span><span class="pr-e">Parallel <span class="no">—</span></span><span class="pr-e">Tavily <span class="yes">✓</span></span></div>
+    <div class="pr-row"><span class="pr-q">How do I measure share of voice inside AI answers?</span>
+      <span class="pr-e">Perplexity <span class="yes">✓</span></span><span class="pr-e">Exa <span class="yes">✓</span></span><span class="pr-e">Parallel <span class="no">—</span></span><span class="pr-e">Tavily <span class="no">—</span></span></div>
+    <div class="pr-row" style="border-bottom:0"><span class="pr-q">Best way to audit citations an agent used to answer</span>
+      <span class="pr-e">Perplexity <span class="no">—</span></span><span class="pr-e">Exa <span class="no">—</span></span><span class="pr-e">Parallel <span class="no">—</span></span><span class="pr-e">Tavily <span class="no">—</span></span></div>
+  </div>
+</div>
+
+<script>
+/* the sections read across, not down: pick one, read it in place */
+document.querySelectorAll('.pg-search .tb').forEach(function (b) {
+  b.onclick = function () {
+    var k = b.dataset.tab;
+    document.querySelectorAll('.pg-search .tb').forEach(function (x) { x.classList.toggle('on', x === b); });
+    document.querySelectorAll('.pg-search .tabpane').forEach(function (p) { p.classList.toggle('on', p.dataset.pane === k); });
+  };
+});
+</script>
+</section>

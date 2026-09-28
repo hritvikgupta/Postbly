@@ -1,0 +1,85 @@
+<!-- Evals — transcribed from ~/geo-console/src/pages/Evals.tsx (RunList).
+     COLS = '92px 1fr 78px 1fr 1.4fr'. A run's number is the one shown
+     everywhere else, not its row id. The Delta compares against the run below
+     it of the same kind. -->
+<section class="page" data-page="evals">
+<style>
+.pg-ev .rh, .pg-ev .rr { display:grid; grid-template-columns:92px 1fr 78px 1fr 1.4fr; gap:12px; }
+.pg-ev .rh { padding:9px 16px; background:var(--surface-alt); border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); }
+.pg-ev .rr { align-items:baseline; padding:11px 16px; border-bottom:1px solid var(--line-soft); font-size:14.5px; }
+.pg-ev .rr.on { background:var(--track); }
+.pg-ev .kind { display:flex; align-items:baseline; gap:7px; }
+.pg-ev .chip { font-size:12px; font-weight:500; padding:2px 7px; border-radius:999px; white-space:nowrap; }
+.pg-ev .chip.m { color:var(--ink2); background:var(--chip); }
+.pg-ev .chip.s { color:var(--slate); background:#EEF1F5; }
+.pg-ev .n { font-family:var(--mono); color:var(--muted2); }
+.pg-ev .when { color:var(--ink3); }
+.pg-ev .score { display:flex; align-items:baseline; gap:6px; }
+.pg-ev .sv { font-family:var(--mono); font-size:17px; }
+.pg-ev .dl { font-family:var(--mono); font-size:13px; }
+.pg-ev .cov { font-size:13.5px; line-height:1.55; color:var(--muted2); }
+.pg-ev .found { font-size:13.5px; color:var(--muted); line-height:1.45; }
+.pg-ev .good { color:var(--green); } .pg-ev .warn { color:var(--amber); } .pg-ev .bad { color:var(--red); }
+</style>
+
+<div class="card pg-ev" style="overflow:hidden">
+  <div class="rh"><span>Run</span><span>When</span><span>Score</span><span>Covered</span><span>What it found</span></div>
+
+  <div class="rr on">
+    <span class="kind"><span class="chip m">Metrics</span><span class="n">24</span></span>
+    <span class="when">6 Sep 02:12 PM</span>
+    <span class="score"><span class="sv warn">60</span><span class="dl good">+4</span></span>
+    <span class="cov">6 of 6 metrics scored</span>
+    <span class="found">The gate still fails: a plain request returns the shell, not the page.</span>
+  </div>
+  <div class="rr">
+    <span class="kind"><span class="chip s">Search</span><span class="n">12</span></span>
+    <span class="when">6 Sep 02:12 PM</span>
+    <span class="score"><span class="sv warn">58</span><span class="dl good">+9</span></span>
+    <span class="cov">48 prompts × 4 engines</span>
+    <span class="found">Named on most prompts, cited on few. Parallel dropped you on 5.</span>
+  </div>
+  <div class="rr">
+    <span class="kind"><span class="chip m">Metrics</span><span class="n">23</span></span>
+    <span class="when">30 Aug 09:40 AM</span>
+    <span class="score"><span class="sv warn">56</span><span class="dl good">+2</span></span>
+    <span class="cov">6 of 6 metrics scored</span>
+    <span class="found">Third-party mentions rose after the two launch write-ups were indexed.</span>
+  </div>
+  <div class="rr">
+    <span class="kind"><span class="chip s">Search</span><span class="n">11</span></span>
+    <span class="when">30 Aug 09:38 AM</span>
+    <span class="score"><span class="sv warn">49</span><span class="dl bad">-3</span></span>
+    <span class="cov">48 prompts × 4 engines</span>
+    <span class="found">Tavily returned no response on 6 prompts; those count as unread.</span>
+  </div>
+  <div class="rr">
+    <span class="kind"><span class="chip m">Metrics</span><span class="n">22</span></span>
+    <span class="when">23 Aug 11:04 AM</span>
+    <span class="score"><span class="sv warn">54</span><span class="dl good">+6</span></span>
+    <span class="cov">6 of 6 metrics scored</span>
+    <span class="found">Crawler policy fixed: llms.txt and the sitemap now agree.</span>
+  </div>
+  <div class="rr">
+    <span class="kind"><span class="chip s">Search</span><span class="n">10</span></span>
+    <span class="when">23 Aug 11:02 AM</span>
+    <span class="score"><span class="sv warn">52</span><span class="dl good">+5</span></span>
+    <span class="cov">42 prompts × 4 engines</span>
+    <span class="found">First run after the comparison page shipped; Exa picked it up.</span>
+  </div>
+  <div class="rr">
+    <span class="kind"><span class="chip m">Metrics</span><span class="n">21</span></span>
+    <span class="when">16 Aug 08:21 AM</span>
+    <span class="score"><span class="sv bad">48</span><span class="dl bad">-1</span></span>
+    <span class="cov">5 of 6 metrics scored</span>
+    <span class="found">Specific checkable claims could not be scored: the page timed out twice.</span>
+  </div>
+  <div class="rr" style="border-bottom:0">
+    <span class="kind"><span class="chip s">Search</span><span class="n">9</span></span>
+    <span class="when">16 Aug 08:19 AM</span>
+    <span class="score"><span class="sv bad">47</span></span>
+    <span class="cov">42 prompts × 4 engines</span>
+    <span class="found">Baseline run. Northpeak led 11 of the 42 prompts.</span>
+  </div>
+</div>
+</section>

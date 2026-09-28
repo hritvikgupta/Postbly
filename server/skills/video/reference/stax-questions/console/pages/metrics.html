@@ -1,0 +1,126 @@
+<!-- Metrics — transcribed from ~/geo-console/src/pages/Metrics.tsx (Scorecard6)
+     + ~/geo-console/src/ui/MetricReport.tsx (dense). Six read across, one read
+     in place. Weights + names from server/agent/score.ts METRIC_META.
+     Gate banner is absent on purpose: gateFailed requires crawlable < 25
+     (score.ts:585) and this run scores 34, so the total is the honest weighted
+     60, matching Overview's "AI visibility score". -->
+<section class="page" data-page="metrics">
+<style>
+.pg-metrics .sec-h { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:16px 20px; border-bottom:1px solid var(--line); }
+.pg-metrics .sec-sub { font-size:13.5px; color:var(--faint); margin-top:3px; }
+.pg-metrics .since { font-size:13.5px; color:var(--green); flex:none; }
+
+.pg-metrics .strip { display:flex; border-bottom:1px solid var(--line); }
+.pg-metrics .tab { flex:1 1 0; min-width:0; border:0; border-bottom:2px solid transparent; background:transparent; font:inherit; color:inherit; text-align:left; padding:10px 13px 9px; display:flex; flex-direction:column; gap:6px; }
+.pg-metrics .tab.on { border-bottom-color:var(--accent); background:var(--surface-alt); }
+.pg-metrics .tab-l { display:flex; align-items:flex-start; gap:6px; min-height:30px; }
+.pg-metrics .tab-n { font-size:13.5px; font-weight:400; color:var(--ink); line-height:1.4; }
+.pg-metrics .tab.on .tab-n { font-weight:500; }
+.pg-metrics .gate { font-size:10.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--amber); border:1px solid var(--line); border-radius:3px; padding:0 4px; flex:none; }
+.pg-metrics .tab-v { display:flex; align-items:baseline; gap:8px; }
+.pg-metrics .tab-s { font-family:var(--mono); font-size:19px; }
+.pg-metrics .tab-w { font-size:11px; color:var(--faint); white-space:nowrap; }
+
+.pg-metrics .body { padding:16px 20px 18px; }
+.pg-metrics .body-h { display:flex; align-items:baseline; gap:10px; margin-bottom:9px; }
+.pg-metrics .body-name { font-size:15.5px; font-weight:600; color:var(--ink2); }
+.pg-metrics .by { font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--faint); border:1px solid var(--line); border-radius:3px; padding:1px 5px; }
+.pg-metrics .body-w { margin-left:auto; font-size:13.5px; color:var(--faint); }
+.pg-metrics .body-s { font-family:var(--mono); font-size:22px; }
+
+.pg-metrics .report { max-width:900px; }
+.pg-metrics .r-rule { border-left:2px solid var(--accent); padding-left:13px; }
+.pg-metrics .r-head { font-size:15px; font-weight:400; line-height:1.5; color:var(--ink); }
+.pg-metrics .r-verdict { margin:7px 0 0; font-size:14px; line-height:1.6; color:var(--ink3); }
+.pg-metrics .r-H { font-size:15px; font-weight:500; color:var(--ink); margin:20px 0 9px; }
+.pg-metrics .subs { display:flex; flex-direction:column; gap:8px; }
+.pg-metrics .sub { display:grid; grid-template-columns:58px 34px minmax(0,1fr); gap:12px; align-items:baseline; }
+.pg-metrics .sub-g { font-size:11px; font-weight:500; letter-spacing:.08em; text-transform:uppercase; }
+.pg-metrics .sub-s { font-family:var(--mono); font-size:14px; text-align:right; }
+.pg-metrics .sub-l { font-size:14px; font-weight:600; color:var(--ink); }
+.pg-metrics .sub-w { font-size:12.5px; color:var(--faint); margin-left:7px; }
+.pg-metrics .sub-d { font-size:13.5px; line-height:1.55; color:var(--muted); margin-top:3px; }
+.pg-metrics .r-fix { font-size:14px; font-weight:400; line-height:1.5; color:var(--ink); }
+.pg-metrics .r-steps { margin:9px 0 0; padding-left:21px; font-size:14px; line-height:1.55; color:var(--ink3); display:flex; flex-direction:column; gap:7px; }
+.pg-metrics .r-ev { margin-top:20px; font-size:13.5px; color:var(--muted3); }
+.pg-metrics .foot { margin-top:13px; display:flex; align-items:center; gap:14px; }
+.pg-metrics .foot-b { border:1px solid var(--line); background:transparent; border-radius:5px; padding:5px 10px; font:inherit; font-size:14px; font-weight:600; color:var(--ink2); }
+.pg-metrics .foot-s { font-size:13px; color:var(--faint); }
+.pg-metrics .good { color:var(--green); } .pg-metrics .warn { color:var(--amber); } .pg-metrics .bad { color:var(--red); } .pg-metrics .none { color:var(--faint); }
+</style>
+
+<div class="card pg-metrics" style="overflow:hidden">
+  <div class="sec-h">
+    <div>
+      <div class="t-display">The six standard metrics</div>
+      <div class="sec-sub">214 of the site's pages read as a crawler · openai/gpt-5.6-luna</div>
+    </div>
+    <div class="since">+4 since last run</div>
+  </div>
+
+  <!-- the six read across, not down: pick one, read it in place -->
+  <div class="strip">
+    <button class="tab"><span class="tab-l"><span class="tab-n">Third-party mentions</span></span><span class="tab-v"><span class="tab-s good">78</span><span class="tab-w">weight 30</span></span></button>
+    <button class="tab on"><span class="tab-l"><span class="tab-n">Crawlable without JavaScript</span><span class="gate">gate</span></span><span class="tab-v"><span class="tab-s bad">34</span><span class="tab-w">weight 22</span></span></button>
+    <button class="tab"><span class="tab-l"><span class="tab-n">Who owns the tracked prompts</span></span><span class="tab-v"><span class="tab-s warn">52</span><span class="tab-w">weight 18</span></span></button>
+    <button class="tab"><span class="tab-l"><span class="tab-n">Specific checkable claims</span></span><span class="tab-v"><span class="tab-s warn">61</span><span class="tab-w">weight 14</span></span></button>
+    <button class="tab"><span class="tab-l"><span class="tab-n">JSON-LD structured data</span></span><span class="tab-v"><span class="tab-s good">74</span><span class="tab-w">weight 10</span></span></button>
+    <button class="tab"><span class="tab-l"><span class="tab-n">Crawler policy</span></span><span class="tab-v"><span class="tab-s warn">58</span><span class="tab-w">weight 6</span></span></button>
+  </div>
+
+  <div class="body">
+    <div class="body-h">
+      <span class="body-name">Crawlable without JavaScript</span>
+      <span class="by">agent</span>
+      <span class="body-w">weight 22 of 100</span>
+      <span class="body-s bad">34</span>
+    </div>
+
+    <div class="report">
+      <div class="r-rule">
+        <div class="r-head">A plain request returns the shell, not the page.</div>
+        <p class="r-verdict">Fetched without JavaScript, usestax.com returns a 2.1 KB document whose body is an empty root div. The pricing, docs and comparison content a buyer asks about is rendered client side, so a crawler making an ordinary request reads none of it. The pages exist; they are just not in the response.</p>
+      </div>
+
+      <div class="r-H">What we checked</div>
+      <div class="subs">
+        <div class="sub">
+          <span class="sub-g bad">fail</span><span class="sub-s bad">20</span>
+          <div style="min-width:0"><span class="sub-l">HTML contains the main content</span><span class="sub-w">45% of this metric</span>
+            <div class="sub-d">4 of 24 sampled pages returned their body copy without JS. The rest returned an empty root element.</div></div>
+        </div>
+        <div class="sub">
+          <span class="sub-g warn">partial</span><span class="sub-s warn">45</span>
+          <div style="min-width:0"><span class="sub-l">Navigation and links present without JS</span><span class="sub-w">25% of this metric</span>
+            <div class="sub-d">The footer links are server rendered; the primary nav and in-app routes are not, so a crawler finds 11 of 38 internal links.</div></div>
+        </div>
+        <div class="sub">
+          <span class="sub-g good">pass</span><span class="sub-s good">80</span>
+          <div style="min-width:0"><span class="sub-l">Title and meta server rendered</span><span class="sub-w">15% of this metric</span>
+            <div class="sub-d">Title, description and Open Graph tags are present in the initial response on every sampled page.</div></div>
+        </div>
+        <div class="sub">
+          <span class="sub-g bad">fail</span><span class="sub-s bad">10</span>
+          <div style="min-width:0"><span class="sub-l">No client-only redirects</span><span class="sub-w">15% of this metric</span>
+            <div class="sub-d">/docs and /pricing both resolve through a client-side redirect, so the first response carries no content and no Location header.</div></div>
+        </div>
+      </div>
+
+      <div class="r-H">What to do</div>
+      <div class="r-fix">Server render the pages a buyer asks about, so the answer is in the first response rather than after the bundle runs.</div>
+      <ol class="r-steps">
+        <li>Prerender or server render /pricing, /docs and /compare, and verify with <span class="mono" style="font-size:13px">curl -sL</span> that the body copy is in the HTML.</li>
+        <li>Replace the client-side redirects on /docs and /pricing with 301s at the edge.</li>
+        <li>Emit the primary nav as real anchors in the initial HTML so internal links are discoverable without JS.</li>
+      </ol>
+
+      <div class="r-ev">▸ What it checked · 9 sources</div>
+    </div>
+
+    <div class="foot">
+      <button class="foot-b">See the full run →</button>
+      <span class="foot-s">214 pages read · 6 searches · 31 calls · 84s</span>
+    </div>
+  </div>
+</div>
+</section>

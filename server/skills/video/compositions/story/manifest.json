@@ -1,0 +1,15 @@
+{
+  "id": "story",
+  "title": "Brand Story",
+  "description": "The brand's full 30–45 second story told with animated elements designed for it — kinetic words, flows with a travelling pulse, checklists ticking off, figures counting up, before|after compares — built by the story engine (engine/story-scene.mjs) in the brand's own fonts and colours. Every beat is typed; the writer fills each beat's slots and the engine animates it. Nothing is drawn or hand-authored.",
+  "use_case": "The default for brand videos: a full product story — problem, mechanism, proof, payoff — for the feed. Choose the short starters only when the brief asks for a teaser or a named starter.",
+  "aspect_ratio": "16:9",
+  "width": 1920,
+  "height": 1080,
+  "duration_seconds": 38,
+  "fps": 30,
+  "tags": ["product", "story", "explainer", "elements", "brand", "landscape", "feed"],
+  "entry": "index.html",
+  "variables_note": "Not CLI variables: the pipeline writes scene.json (typed beats + closing + mark), the engine builds the project from it, and the CLI renders the built index.html.",
+  "variables": []
+}

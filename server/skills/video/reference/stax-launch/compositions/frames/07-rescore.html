@@ -1,0 +1,184 @@
+<template>
+  <style>
+/* Staged locally so the render is deterministic and never depends on the render
+   machine having these installed or reaching the network. Without this the frame
+   silently falls back to system sans and stops looking like the product. */
+@font-face{font-family:'Google Sans Flex';font-style:normal;font-weight:300 800;font-stretch:100%;font-display:block;src:url(assets/fonts/google-sans-flex-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Google Sans Flex';font-style:normal;font-weight:300 800;font-stretch:100%;font-display:block;src:url(assets/fonts/google-sans-flex-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:block;src:url(assets/fonts/ibm-plex-mono-400-latin.woff2) format('woff2');}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:block;src:url(assets/fonts/ibm-plex-mono-500-latin.woff2) format('woff2');}
+
+    #root {
+      width: 1920px;
+      height: 1080px;
+      position: relative;
+      overflow: hidden;
+      font-family: "Google Sans Flex", "Helvetica Neue", Arial, sans-serif;
+      color: #171717;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── full-bleed ground on its own clip layer ── */
+    .r7-ground { position: absolute; inset: 0; background: #fbfbfa; }
+    .r7-stage { position: absolute; inset: 0; }
+
+    /* ── the statement, above everything it is about ── */
+    .r7-head { position: absolute; left: 180px; top: 78px; width: 1560px; }
+    .r7-line { font-size: 56px; font-weight: 400; line-height: 1.2; letter-spacing: -0.018em; color: #171717; }
+    .r7-line b { font-weight: 400; color: #e8612c; }
+
+    /* ── the six metrics, before and after ── */
+    .r7-table {
+      position: absolute; left: 180px; top: 262px; width: 1560px;
+      background: #ffffff; border: 1px solid #e8e8e6; border-radius: 12px; overflow: hidden;
+    }
+    .r7-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 150px 150px 170px 200px;
+      align-items: center;
+      height: 84px;
+      padding: 0 32px;
+      border-top: 1px solid #f1f1ef;
+    }
+    .r7-row.r7-th { height: 58px; border-top: 0; background: #f4f4f3; border-bottom: 1px solid #e8e8e6; }
+    .r7-th span { font-size: 21px; font-weight: 500; color: #5e5e5e; }
+    .r7-th .r7-num, .r7-row .r7-num { text-align: right; }
+    .r7-name { display: flex; align-items: center; gap: 14px; font-size: 29px; color: #171717; white-space: nowrap; }
+    .r7-gate {
+      font-size: 16px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #c98a3e; border: 1px solid #e8e8e6; border-radius: 5px; padding: 3px 8px;
+    }
+    .r7-w { font-size: 25px; color: #6e6e6e; }
+    .r7-before { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 32px; font-weight: 400; }
+    .r7-now { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; font-size: 40px; font-weight: 500; }
+    .r7-delta { font-size: 26px; font-weight: 500; }
+    .r7-up { color: #1e8f76; }
+    .r7-flat { color: #8a8a8a; font-weight: 400; }
+    .r7-row.r7-hl { background: rgba(30, 143, 118, 0); }
+
+    /* ── the question from the opening, answered again ── */
+    .r7-prompt {
+      position: absolute; left: 180px; top: 860px; width: 1560px; height: 96px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 32px; border: 1px solid #e8e8e6; border-radius: 12px; background: #ffffff;
+    }
+    .r7-q { font-size: 30px; color: #171717; white-space: nowrap; }
+    .r7-verdict { font-size: 28px; font-weight: 500; color: #6e6e6e; white-space: nowrap; }
+  </style>
+
+  <div id="root" data-composition-id="07-rescore" data-start="0" data-duration="8" data-width="1920" data-height="1080">
+    <div class="clip r7-ground" id="r7-ground" data-start="0" data-duration="8" data-track-index="0"></div>
+
+    <div class="clip r7-stage" id="r7-stage" data-start="0" data-duration="8" data-track-index="1">
+      <div class="r7-head">
+        <div class="r7-line" id="r7-l1">Shipping a fix is not the same as fixing it.</div>
+        <div class="r7-line" id="r7-l2">So Stax <b>measures the live site again.</b></div>
+      </div>
+
+      <div class="r7-table" id="r7-table">
+        <div class="r7-row r7-th" id="r7-th">
+          <span>Metric</span><span class="r7-num">Weight</span><span class="r7-num">Before</span><span class="r7-num">Now</span><span class="r7-num">Change</span>
+        </div>
+        <div id="r7-rows"></div>
+      </div>
+
+      <div class="r7-prompt" id="r7-prompt">
+        <span class="r7-q">Best way to audit citations an agent used to answer</span>
+        <span class="r7-verdict" id="r7-verdict">Not named by any engine</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* the six real metrics (server/agent/score.ts weights). Before = the
+         Metrics scene; now = re-measured on the live site after the fixes.
+         Third-party mentions and crawler policy were not touched by any task,
+         so they honestly do not move. */
+      var M = [
+        { name: "Third-party mentions",         w: 30, before: 78, now: 78 },
+        { name: "Crawlable without JavaScript", w: 22, before: 34, now: 81, gate: true },
+        { name: "Who owns the tracked prompts", w: 18, before: 52, now: 66 },
+        { name: "Specific checkable claims",    w: 14, before: 61, now: 77 },
+        { name: "JSON-LD structured data",      w: 10, before: 74, now: 86 },
+        { name: "Crawler policy",               w:  6, before: 58, now: 58 },
+      ];
+      var ink = function (v) { return v < 40 ? "#C0392B" : v < 70 ? "#C98A3E" : "#1E8F76"; };
+
+      var rowsEl = document.getElementById("r7-rows");
+      rowsEl.innerHTML = M.map(function (m, i) {
+        return '<div class="r7-row" id="r7-row-' + i + '">' +
+          '<span class="r7-name">' + m.name + (m.gate ? '<span class="r7-gate">gate</span>' : "") + "</span>" +
+          '<span class="r7-num r7-w">' + m.w + "</span>" +
+          '<span class="r7-num r7-before" style="color:' + ink(m.before) + '">' + m.before + "</span>" +
+          '<span class="r7-num r7-now" id="r7-now-' + i + '" style="color:#8A8A8A">–</span>' +
+          '<span class="r7-num r7-delta" id="r7-d-' + i + '"></span>' +
+        "</div>";
+      }).join("");
+
+      window.__timelines = window.__timelines || {};
+      var tl = gsap.timeline({ paused: true });
+
+      /* ── 1 · the statement ── */
+      tl.fromTo("#r7-l1", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 0.2);
+      tl.fromTo("#r7-l2", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 0.85);
+
+      /* ── 2 · the table, with every metric's score from before ── */
+      tl.fromTo("#r7-table", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 1.45);
+      M.forEach(function (m, i) {
+        tl.fromTo("#r7-row-" + i, { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 1.6 + i * 0.1);
+      });
+
+      /* ── 3 · each metric re-measured in turn; the gate lands last ── */
+      var ORDER = [0, 2, 3, 4, 5, 1];
+      ORDER.forEach(function (i, k) {
+        var m = M[i], at = 2.7 + k * 0.42, DUR = 0.8;
+        var nowEl = document.getElementById("r7-now-" + i);
+        var dEl = document.getElementById("r7-d-" + i);
+        var c = { v: m.before };
+        tl.to(c, {
+          v: m.now, duration: DUR, ease: "power2.inOut",
+          onUpdate: function () {
+            var n = Math.round(c.v);
+            nowEl.textContent = String(n);
+            nowEl.style.color = ink(n);
+          },
+          onReverseComplete: function () { nowEl.textContent = "–"; nowEl.style.color = "#8A8A8A"; }
+        }, at);
+        tl.fromTo(nowEl, { scale: 0.7 }, { scale: 1, duration: DUR, ease: "power3.out", transformOrigin: "100% 50%" }, at);
+
+        var diff = m.now - m.before;
+        dEl.textContent = diff > 0 ? "+" + diff : "no change";
+        dEl.className = "r7-num r7-delta " + (diff > 0 ? "r7-up" : "r7-flat");
+        tl.fromTo(dEl, { opacity: 0, x: 10 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out" }, at + DUR - 0.1);
+
+        if (m.gate) {
+          tl.fromTo("#r7-row-" + i, { backgroundColor: "rgba(30,143,118,0)" },
+            { backgroundColor: "rgba(30,143,118,0.07)", duration: 0.5, ease: "power2.out" }, at + DUR - 0.1);
+        }
+      });
+
+      /* ── 4 · the question from the opening, asked again ── */
+      tl.fromTo("#r7-prompt", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 5.9);
+      tl.fromTo("#r7-verdict", { opacity: 1 }, { opacity: 0, duration: 0.2, ease: "power1.in" }, 6.45);
+      tl.to("#r7-verdict", {
+        duration: 0.01,
+        onComplete: function () {
+          var v = document.getElementById("r7-verdict");
+          v.textContent = "Named by 3 of 4 engines, cited by 2"; v.style.color = "#1E8F76";
+        },
+        onReverseComplete: function () {
+          var v = document.getElementById("r7-verdict");
+          v.textContent = "Not named by any engine"; v.style.color = "#6E6E6E";
+        }
+      }, 6.65);
+      tl.to("#r7-verdict", { opacity: 1, duration: 0.35, ease: "power2.out" }, 6.66);
+
+      /* hold, still, to the end */
+      tl.to({}, { duration: 8 }, 0);
+
+      window.__timelines["07-rescore"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

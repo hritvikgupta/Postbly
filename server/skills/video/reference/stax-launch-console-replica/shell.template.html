@@ -1,0 +1,111 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stax console</title>
+<link rel="stylesheet" href="console.css">
+<style>
+  html,body { margin:0; height:100%; background:var(--bg); }
+  /* Shell.tsx: the app IS the viewport — height 100vh, the rail and the main
+     column side by side, nothing around it. Authored at real pixel sizes, so
+     the video scales the whole stage later with one transform. */
+  .viewport { height:100vh; overflow:hidden; }
+  .app { height:100vh; }
+</style>
+
+<div class="viewport">
+  <div class="app">
+    <aside class="rail">
+      <div class="rail-brand">
+        <svg class="orb" width="22" height="22" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="orbBody" x1=".3" y1="0" x2=".7" y2="1">
+              <stop offset="0" stop-color="#ef7440"/><stop offset=".34" stop-color="#e8612c"/>
+              <stop offset=".66" stop-color="#e8612c"/><stop offset="1" stop-color="#c24a1b"/>
+            </linearGradient>
+          </defs>
+          <circle cx="50" cy="50" r="50" fill="url(#orbBody)"/>
+          <g fill="#fff" transform="translate(0 4)">
+            <path d="M35.6 32.4c1.9-2.6 5-2.3 6.3.6 2.6 5.9 4.4 12.3 5.1 18.9.3 3-3 4.9-5.4 3.1a11.9 11.9 0 0 0-11.6-1.4c-2.7 1.2-5.4-1.3-4.4-4.1a54.6 54.6 0 0 1 10-17.1Z"/>
+            <path d="M64.4 32.4c-1.9-2.6-5-2.3-6.3.6a72.7 72.7 0 0 0-5.1 18.9c-.3 3 3 4.9 5.4 3.1a11.9 11.9 0 0 1 11.6-1.4c2.7 1.2 5.4-1.3 4.4-4.1a54.6 54.6 0 0 0-10-17.1Z"/>
+          </g>
+        </svg>
+        <span class="rail-brand-name">Stax</span>
+      </div>
+
+      <div class="rail-acct">
+        <span class="rail-acct-name">usestax.com</span>
+        <a class="rail-acct-out" href="#" title="usestax.com">↗</a>
+      </div>
+
+      <nav class="rail-nav" id="rail-nav"></nav>
+      <div class="rail-foot">Sign out</div>
+    </aside>
+
+    <main class="main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title" id="page-title"></h1>
+          <p class="page-sub" id="page-sub"></p>
+        </div>
+        <div class="head-actions" id="head-actions"></div>
+      </div>
+      <!--PAGES-->
+    </main>
+  </div>
+</div>
+
+
+<script>
+/* NAV — verbatim from ~/geo-console/src/lib/state.ts */
+const NAV = [
+  { key:'overview',    label:'Overview',         title:'Overview',             sub:'The latest metric and search results at a glance.' },
+  { key:'metrics',     label:'Metrics',          title:'Metrics',              sub:'The six standard metrics — what each checked and what to do.' },
+  { key:'search',      label:'Search engines',   title:'Search engines',       sub:'Every tracked prompt through Perplexity, Exa, Parallel and Tavily — side by side.' },
+  { key:'leaderboard', label:'Leaderboard',      title:'Category leaderboard', sub:'The sites AI search engines surface most in your category — and where you rank.' },
+  { key:'skills',      label:'Fix your website', title:'Fix your website',     sub:'Connect your coding agent to the Stax skill, and track what it fixed.' },
+  { key:'traffic',     label:'Agent traffic',    title:'Agent traffic',        sub:'Which AI agents visit your website, and what they read.' },
+  { key:'chat',        label:'Ask agent',        title:'Ask agent',            sub:'Question your retrieval data in plain language.' },
+  { key:'evals',       label:'Evals',            title:'Evals',                sub:'Test retrieval against your specific use cases.' },
+  { key:'prompts',     label:'Prompts',          title:'Prompts',              sub:'Every tracked question and how you place on it.' },
+  { key:'settings',    label:'Settings',         title:'Settings',             sub:'The brief every run works from — company, competitors and prompts.' },
+  { key:'billing',     label:'Billing',          title:'Billing',              sub:'Your Stax subscription, card and invoices.' },
+];
+/* icons.tsx — one 16px line icon per page, same grid, same stroke */
+const ICON = {
+  overview:'<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M4.8 10.5V7.2M8 10.5V5M11.2 10.5V8.6"/>',
+  metrics:'<path d="M2.5 13.5h11"/><rect x="3.2" y="8" width="2.2" height="4.2" rx=".5"/><rect x="6.9" y="4.5" width="2.2" height="7.7" rx=".5"/><rect x="10.6" y="6.4" width="2.2" height="5.8" rx=".5"/>',
+  search:'<circle cx="7.2" cy="7.2" r="4.2"/><path d="M10.4 10.4 13.5 13.5M5.4 7.2h3.6"/>',
+  leaderboard:'<path d="M2 13.5h12M6 13.5V5.5h4v8M2 13.5V9h4M10 13.5V7.5h4v6"/>',
+  traffic:'<path d="M1.8 8.5h2.6l1.6-4 2.6 8 1.8-5.2 1.1 1.2h2.7"/>',
+  chat:'<path d="M13.5 9.2a2 2 0 0 1-2 2H6l-3 2.3v-2.3a2 2 0 0 1-.5-1.3V4.3a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2Z"/><path d="M5.6 5.9h4.8M5.6 8.1h3"/>',
+  skills:'<path d="M9.9 2.6a3 3 0 0 0 3.9 3.9l-6.1 6.1a2 2 0 1 1-2.8-2.8Z"/><path d="M4.6 11.4h.01"/>',
+  evals:'<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="m5.4 8.2 1.8 1.8 3.4-3.6"/>',
+  prompts:'<path d="M3 4.2h10M3 8h10M3 11.8h6.5"/>',
+  settings:'<circle cx="8" cy="8" r="2.1"/><path d="M8 1.8v1.6M8 12.6v1.6M14.2 8h-1.6M3.4 8H1.8M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1M12.4 12.4l-1.1-1.1M4.7 4.7 3.6 3.6"/>',
+  billing:'<rect x="1.8" y="3.5" width="12.4" height="9" rx="1.5"/><path d="M1.8 6.6h12.4M4.3 10h2.6"/>',
+};
+const svg = k => '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block">'+ICON[k]+'</svg>';
+/* Shell.tsx: only pages NOT in this list carry the run controls */
+const NO_RUN = ['overview','leaderboard','traffic','chat','settings','metric','skills','evals','prompts','billing'];
+const PROMPT_COUNT = 48;
+
+function select(key) {
+  document.getElementById('rail-nav').innerHTML = NAV.map(n =>
+    '<button class="rail-item'+(n.key===key?' on':'')+'" data-k="'+n.key+'">'+
+      '<span class="rail-item-l"><span class="rail-item-ico">'+svg(n.key)+'</span>'+
+      '<span class="rail-item-label">'+n.label+'</span></span>'+
+      (n.key==='prompts' ? '<span class="rail-item-meta">'+PROMPT_COUNT+'</span>' : '')+
+    '</button>').join('');
+  const n = NAV.find(x => x.key===key) || NAV[0];
+  document.getElementById('page-title').textContent = n.title;
+  document.getElementById('page-sub').textContent = n.sub;
+  document.getElementById('head-actions').innerHTML = NO_RUN.includes(key) ? '' :
+    '<span class="chip mono" style="font-size:12px">run 24 · 6 Sep 14:12</span><button class="btn-primary">Run now</button>';
+  /* Shell.tsx hides the header and stops the scroll for `chat`: that page owns its own full-height layout. */
+  document.querySelector('.page-head').style.display = key==='chat' ? 'none' : 'flex';
+  document.querySelector('.main').style.padding = key==='chat' ? '0 24px' : '0 24px 48px';
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.dataset.page===key));
+  document.querySelectorAll('.rail-item').forEach(b => b.onclick = () => select(b.dataset.k));
+}
+window.selectPage = select;
+select('overview');
+</script>

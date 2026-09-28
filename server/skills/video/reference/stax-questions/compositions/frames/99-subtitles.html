@@ -1,0 +1,69 @@
+<template>
+  <style>
+@font-face{font-family:'Google Sans Flex';font-style:normal;font-weight:300 800;font-stretch:100%;font-display:block;src:url(assets/fonts/google-sans-flex-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+
+    #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; pointer-events: none;
+            font-family: "Google Sans Flex", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    .sub-layer { position: absolute; inset: 0; }
+
+    /* one caption at a time, bottom centre: regular weight on a soft dark box */
+    .sub {
+      position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%);
+      white-space: nowrap; font-size: 36px; font-weight: 400; line-height: 1.3; letter-spacing: -0.005em;
+      color: #ffffff; background: rgba(0, 0, 0, 0.69); padding: 8px 22px 10px; border-radius: 8px;
+    }
+  </style>
+
+  <div id="root" data-composition-id="99-subtitles" data-width="1920" data-height="1080">
+    <div class="clip sub-layer" id="sub-layer" data-start="0" data-duration="50" data-track-index="0"></div>
+  </div>
+
+  <script>
+    (function () {
+      /* timed to assets/audio/voiceover.wav — start/end are where that line is
+         actually spoken (measured from the pauses in the track) */
+      var CUES = [
+        [0.12, 1.92, "Your buyers don't type keywords any more."],
+        [2.04, 3.28, "They ask questions."],
+        [3.40, 7.62, "One of them asks: which tool should we use to track AI answers?"],
+        [7.74, 9.20, "Four engines answer that."],
+        [9.32, 10.61, "Whose page wins?"],
+        [10.71, 13.30, "Stax tracks the questions your buyers actually ask,"],
+        [13.30, 15.32, "and scores every one of them."],
+        [15.44, 16.73, "48 questions."],
+        [16.88, 20.74, "Each run through Perplexity, Exa, Parallel and Tavily."],
+        [20.88, 23.60, "Each scored 0 to 100."],
+        [23.76, 24.96, "Here's one at zero."],
+        [25.08, 27.20, "Not a single engine returned your site for it."],
+        [27.20, 29.40, "So you read what each engine actually answered."],
+        [29.52, 32.00, "The pages it cited, the competitors it named,"],
+        [32.00, 34.12, "the reason yours wasn't there."],
+        [34.24, 37.00, "Across the run, the verdict:"],
+        [37.00, 39.60, "named on most questions, cited on almost none."],
+        [39.60, 41.48, "And three things to change, in order."],
+        [41.60, 43.56, "See which questions you're losing."],
+        [43.68, 45.74, "Try it at usestax.com."],
+      ];
+
+      var layer = document.getElementById("sub-layer");
+      layer.innerHTML = CUES.map(function (c, i) {
+        return '<div class="sub" id="sub-' + i + '">' + c[2] + "</div>";
+      }).join("");
+
+      window.__timelines = window.__timelines || {};
+      var tl = gsap.timeline({ paused: true });
+      gsap.set(".sub", { opacity: 0 });
+
+      CUES.forEach(function (c, i) {
+        var next = CUES[i + 1] ? CUES[i + 1][0] : 50;
+        var off = Math.min(c[1] + 0.45, next - 0.08);          // linger a moment, never overlap
+        tl.to("#sub-" + i, { opacity: 1, duration: 0.08, ease: "none" }, Math.max(0, c[0] - 0.06));
+        tl.to("#sub-" + i, { opacity: 0, duration: 0.08, ease: "none" }, off - 0.08);
+      });
+
+      tl.to({}, { duration: 50 }, 0);
+      window.__timelines["99-subtitles"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

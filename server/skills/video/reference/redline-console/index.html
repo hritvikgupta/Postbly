@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js" integrity="sha384-sG0Hv1tP1lZCk9KQmrIbY/XNwi+OY84GQqhMscbnsoBFqAz8KNCil1kvfL3Hbbk2" crossorigin="anonymous"></script>
+    <style>
+      * { margin:0; padding:0; box-sizing:border-box; }
+      html, body { width:1920px; height:1080px; overflow:hidden; background:#000; }
+      #root { position:relative; width:1920px; height:1080px; overflow:hidden; background:#ffffff; }
+      .clip { position:absolute; inset:0; width:100%; height:100%; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="34"
+         data-width="1920" data-height="1080">
+
+      <!-- the claim, the console, and the two push-ins: one continuous shot -->
+      <div id="scene-console" class="clip" data-start="0" data-duration="30.5" data-track-index="0"
+           data-composition-src="compositions/frames/console.html"
+           data-composition-id="console"></div>
+
+      <!-- the mark -->
+      <div id="scene-mark" class="clip" data-start="30.5" data-duration="3.5" data-track-index="1"
+           data-composition-src="compositions/frames/mark.html"
+           data-composition-id="mark"></div>
+    </div>
+
+    <script>
+      /* The root holds no motion of its own — the two scenes own theirs — but
+         it still registers a timeline of the right length. The runtime nests
+         the registered child compositions into it. */
+      (function () {
+        var tl = gsap.timeline({ paused: true });
+        tl.to({}, { duration: 34 }, 0);
+        window.__timelines["main"] = tl;
+        tl.seek(0);
+      })();
+    </script>
+  </body>
+</html>

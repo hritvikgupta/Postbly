@@ -1,0 +1,3 @@
+[submodule "opendesign"]
+	path = opendesign
+	url = https://github.com/nexu-io/open-design.git

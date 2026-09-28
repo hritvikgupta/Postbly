@@ -1,0 +1,62 @@
+<template>
+  <style>
+@font-face{font-family:'Google Sans Flex';font-style:normal;font-weight:300 800;font-display:block;src:url(assets/fonts/GoogleSansFlex-400.ttf) format('truetype');}
+
+    #root { position:relative; width:1920px; height:1080px; overflow:hidden;
+            font-family:"Google Sans Flex","Helvetica Neue",Arial,sans-serif;
+            color:#16161a; -webkit-font-smoothing:antialiased; }
+    .o1-ground { position:absolute; inset:0; background:#f2f1f0; }
+    .o1-stage { position:absolute; inset:0; }
+    .o1-beat { position:absolute; left:170px; right:170px; top:50%; transform:translateY(-50%); text-align:center; }
+    .o1-big { font-size:98px; font-weight:400; line-height:1.14; letter-spacing:-.025em; }
+    .o1-w { display:inline-block; margin-right:.24em; }
+    .o1-w:last-child { margin-right:0; }
+    .o1-red { color:#ef4e68; }
+  </style>
+
+  <div id="root" data-composition-id="01-ask" data-width="1920" data-height="1080">
+    <div class="clip o1-ground" data-start="0" data-duration="8.1" data-track-index="0"></div>
+    <div class="clip o1-stage" data-start="0" data-duration="8.1" data-track-index="1">
+      <div class="o1-beat" id="o1-b1"><div class="o1-big" data-split="You told your agent|what it must never do."></div></div>
+      <div class="o1-beat" id="o1-b2"><div class="o1-big" data-split="It did it anyway.|*Fourteen times today.*"></div></div>
+      <div class="o1-beat" id="o1-b3"><div class="o1-big" data-split="So what actually|*stops it?*"></div></div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-split]'), function (el) {
+      el.innerHTML = el.getAttribute('data-split').split('|').map(function (line) {
+        return '<div>' + line.split(' ').map(function (w) {
+          var red = /^\*.*\*$/.test(w);
+          return '<span class="o1-w' + (red ? ' o1-red' : '') + '">' + w.replace(/\*/g, '') + '</span>';
+        }).join('') + '</div>';
+      }).join('');
+    });
+
+    window.__timelines = window.__timelines || {};
+    var tl = gsap.timeline({ paused: true });
+    var words = function (id) { return gsap.utils.toArray('#' + id + ' .o1-w'); };
+    var b1 = words('o1-b1'), b2 = words('o1-b2'), b3 = words('o1-b3');
+    gsap.set([b1, b2, b3], { opacity: 0 });
+
+    /* beat 1 — slide up, one after another */
+    tl.fromTo(b1, { opacity: 0, y: 44 }, { opacity: 1, y: 0, duration: 0.55, stagger: 0.075, ease: 'power3.out' }, 0.15);
+    tl.to(b1, { opacity: 0, y: -34, duration: 0.35, stagger: 0.02, ease: 'power2.in' }, 2.72);
+
+    /* beat 2 — the count pops */
+    tl.fromTo(b2, { opacity: 0, scale: 0.62, y: 18 },
+      { opacity: 1, scale: 1, y: 0, duration: 0.48, stagger: 0.06, ease: 'back.out(2)' }, 3.05);
+    tl.to(b2, { opacity: 0, y: -34, duration: 0.35, stagger: 0.02, ease: 'power2.in' }, 5.78);
+
+    /* beat 3 — slides in, the question lands last */
+    var lead = b3.slice(0, -1), last = b3[b3.length - 1];
+    tl.fromTo(lead, { opacity: 0, x: -56 }, { opacity: 1, x: 0, duration: 0.5, stagger: 0.08, ease: 'power3.out' }, 6.12);
+    tl.fromTo(last, { opacity: 0, scale: 0.42 }, { opacity: 1, scale: 1, duration: 0.55, ease: 'back.out(2.6)' }, 6.72);
+
+    tl.to({}, { duration: 8.1 }, 0);
+    window.__timelines['01-ask'] = tl;
+    tl.seek(0);
+  })();
+  </script>
+</template>

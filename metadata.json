@@ -1,0 +1,7 @@
+{
+  "name": "Native AI — Cross-Platform Ad & Campaign Generator",
+  "description": "Generate high-converting multi-platform ad campaigns, creative visuals, and ready-to-publish social ad copy using conversational AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+

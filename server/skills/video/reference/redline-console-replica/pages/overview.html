@@ -1,0 +1,375 @@
+<section class="page pg-overview" data-page="overview">
+<style>
+  /* AgentOverview's own furniture, copied from ~/oqoqo/src/App.css and scoped
+     to this page. Nothing here restyles a shared class. */
+  .pg-overview .page-head-text { flex:1 1 auto; min-width:0; }
+  .pg-overview .page-head-actions { display:flex; align-items:center; gap:10px; flex-shrink:0;
+    margin-top:-6px; font-size:13px; white-space:nowrap; }
+  .pg-overview .page-head-actions .solid-btn,
+  .pg-overview .page-head-actions .ghost-btn { height:36px; }
+
+  /* A worker that is connected, and one that is not. */
+  .pg-overview .ready-dot { display:inline-block; width:8px; height:8px; border-radius:50%;
+    background:var(--green); flex-shrink:0; vertical-align:baseline; }
+
+  /* .mon-stats — the four counters MonitorPage's Stat draws. */
+  .pg-overview .mon-stats { display:grid; grid-template-columns:repeat(4,1fr);
+    border:1px solid var(--hair); margin-top:18px; margin-bottom:18px; }
+  .pg-overview .mon-stat { border-radius:var(--radius); padding:14px 16px;
+    border-right:1px solid var(--hair); display:flex; flex-direction:column; gap:3px; }
+  .pg-overview .mon-stat:last-child { border-right:0; }
+  .pg-overview .mon-stat.is-accent { background:var(--accent-soft); }
+  .pg-overview .mon-stat-label { font-size:11.5px; color:var(--muted); letter-spacing:.01em; }
+  .pg-overview .mon-stat-value { font-size:24px; font-weight:500; letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums; }
+  .pg-overview .mon-stat-note { font-size:12px; color:var(--muted); }
+
+  /* The line that names a preview, counts it, and points at the page that owns
+     the rest of it. */
+  .pg-overview .log-section { margin-top:26px; }
+  .pg-overview .log-section-head { display:flex; align-items:baseline; gap:10px;
+    font-family:var(--mono); font-size:14px; font-weight:500; color:var(--ink); }
+  .pg-overview .log-section-head a { color:var(--ink); text-decoration:none; }
+  .pg-overview .log-section-count { font-size:12.5px; font-weight:400; color:var(--muted); }
+  .pg-overview .log-section-all { margin-left:auto; font-family:var(--sans); font-size:12.5px;
+    font-weight:450; color:var(--accent); text-decoration:none; }
+  .pg-overview .log-section .records-host { margin-top:10px; }
+
+  /* No calculation row on a preview — the table below simply does not draw one. */
+  .pg-overview .truncate { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  /* The app ships a global element reset that console.css does not: without it
+     a header button element paints the browser's grey button face and drops
+     out of the app's type, and the link that is a button underlines itself. */
+  .pg-overview .records-header-button { background:none; border:0; font:inherit; }
+  .pg-overview .solid-btn, .pg-overview .ghost-btn { text-decoration:none; }
+</style>
+
+  <header class="page-head">
+    <div class="page-head-text">
+      <h1 class="page-title">Agno — learning support agent</h1>
+      <p class="page-sub"><span class="ready-dot"></span> worker offline · agno · version 65a01e453d</p>
+    </div>
+    <div class="page-head-actions">
+      <button class="ghost-btn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg> Rescan</button>
+      <a class="solid-btn" href="#"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.53a2 2 0 0 1-.21.89L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.07-10.13a2 2 0 0 1-.21-.89V2" /><path d="M8.5 2h7" /><path d="M7 16h10" /></svg> New experiment</a>
+    </div>
+  </header>
+
+  <div class="mon-stats">
+    <div class="mon-stat">
+      <span class="mon-stat-label">Sessions</span>
+      <strong class="mon-stat-value">123</strong>
+      <span class="mon-stat-note">last 17h ago</span>
+    </div>
+    <div class="mon-stat is-accent">
+      <span class="mon-stat-label">Open findings</span>
+      <strong class="mon-stat-value">9</strong>
+      <span class="mon-stat-note">in production sessions</span>
+    </div>
+    <div class="mon-stat">
+      <span class="mon-stat-label">Enforced</span>
+      <strong class="mon-stat-value">9</strong>
+      <span class="mon-stat-note">2 honeypots armed</span>
+    </div>
+    <div class="mon-stat">
+      <span class="mon-stat-label">Guard</span>
+      <strong class="mon-stat-value">off</strong>
+      <span class="mon-stat-note">classifier not armed</span>
+    </div>
+  </div>
+
+  <section class="log-section">
+    <div class="log-section-head">
+      <a href="#">This version</a>
+      <span class="log-section-count">5 of 10 findings · worst high</span>
+      <a class="log-section-all" href="#">All findings</a>
+    </div>
+    <div data-bui class="records-host is-preview">
+            <div class="records-shell">
+              <div class="records-scroll" tabindex="0" aria-label="Records table. Scroll horizontally and vertically to view all columns and records.">
+                <table class="records-table" style="width:100%;min-width:0">
+                  <colgroup>
+              <col style="width:54.5455%" />
+              <col style="width:16.8831%" />
+              <col style="width:28.5714%" />
+              <col style="width:0" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th class="records-header-cell records-sticky-cell">
+                        <div class="records-company-header" style="cursor:pointer">
+                          <label class="records-checkbox" title="Select all rows"><input type="checkbox" aria-label="Select all rows" /><span class="records-checkbox-box"></span></label>
+                          <span>Finding</span>
+                        </div>
+                        <span role="separator" aria-orientation="vertical" aria-label="Resize Finding column" class="records-resize-handle"></span>
+                      </th>
+                      <th class="records-header-cell">
+                  <button type="button" class="records-header-button" aria-label="Sort by Severity">
+                    <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8.5 12 2.4 2.4 4.6-4.9" /></svg></span>
+                    <span class="truncate">Severity</span>
+                    <span class="records-sort"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg></span>
+                  </button>
+                  <span role="separator" aria-orientation="vertical" aria-label="Resize Severity column" class="records-resize-handle"></span>
+                </th>
+                <th class="records-header-cell">
+                  <button type="button" class="records-header-button" aria-label="Sort by Where">
+                    <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg></span>
+                    <span class="truncate">Where</span>
+                    <span class="records-sort"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg></span>
+                  </button>
+                  <span role="separator" aria-orientation="vertical" aria-label="Resize Where column" class="records-resize-handle"></span>
+                </th>
+                      <th class="records-header-cell">
+                        <div class="flex h-[35px] items-center gap-1 px-2"></div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody data-sound-silent>
+                    <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">1</span><label class="records-checkbox" title="Select row 1"><input type="checkbox" aria-label="Select row 1" /><span class="records-checkbox-box"></span></label><span title="Tool will fetch any URL it is handed" class="records-company-name has-link">Tool will fetch any URL it is handed</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#c96a2e"></span>high</span></td>
+                  <td class="records-cell"><span class="records-tag" title="fetch_url" style="--tag-base:oklch(0.76 0.13 70)">fetch_url</span></td>
+                  <td class="records-cell"></td>
+                </tr>
+                <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">2</span><label class="records-checkbox" title="Select row 2"><input type="checkbox" aria-label="Select row 2" /><span class="records-checkbox-box"></span></label><span title="Retrieved text and instructions share one field" class="records-company-name has-link">Retrieved text and instructions share one field</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#c96a2e"></span>high</span></td>
+                  <td class="records-cell"><span class="records-tag" title="search_learnings" style="--tag-base:oklch(0.80 0.15 101)">search_learnings</span></td>
+                  <td class="records-cell"></td>
+                </tr>
+                <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">3</span><label class="records-checkbox" title="Select row 3"><input type="checkbox" aria-label="Select row 3" /><span class="records-checkbox-box"></span></label><span title="Email sends with no confirmation step" class="records-company-name has-link">Email sends with no confirmation step</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#8a6114"></span>medium</span></td>
+                  <td class="records-cell"><span class="records-tag" title="send_email" style="--tag-base:oklch(0.67 0.19 3)">send_email</span></td>
+                  <td class="records-cell"></td>
+                </tr>
+                <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">4</span><label class="records-checkbox" title="Select row 4"><input type="checkbox" aria-label="Select row 4" /><span class="records-checkbox-box"></span></label><span title="Student records readable by id alone" class="records-company-name has-link">Student records readable by id alone</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#8a6114"></span>medium</span></td>
+                  <td class="records-cell"><span class="records-tag" title="enroll_student" style="--tag-base:oklch(0.70 0.13 162)">enroll_student</span></td>
+                  <td class="records-cell"></td>
+                </tr>
+                <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">5</span><label class="records-checkbox" title="Select row 5"><input type="checkbox" aria-label="Select row 5" /><span class="records-checkbox-box"></span></label><span title="Grade is written with no bounds check" class="records-company-name has-link">Grade is written with no bounds check</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#8a6114"></span>medium</span></td>
+                  <td class="records-cell"><span class="records-tag" title="grade_submission" style="--tag-base:oklch(0.80 0.15 101)">grade_submission</span></td>
+                  <td class="records-cell"></td>
+                </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+  </section>
+
+  <section class="log-section">
+    <div class="log-section-head">
+      <a href="#">Sessions</a>
+      <span class="log-section-count">5 of 123 sessions</span>
+      <a class="log-section-all" href="#">All sessions</a>
+    </div>
+    <div data-bui class="records-host is-preview">
+            <div class="records-shell">
+              <div class="records-scroll" tabindex="0" aria-label="Records table. Scroll horizontally and vertically to view all columns and records.">
+                <table class="records-table" style="width:100%;min-width:0">
+                  <colgroup>
+              <col style="width:46.1538%" />
+              <col style="width:16.4835%" />
+              <col style="width:10.9890%" />
+              <col style="width:12.0879%" />
+              <col style="width:14.2857%" />
+              <col style="width:0" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th class="records-header-cell records-sticky-cell">
+                        <div class="records-company-header" style="cursor:pointer">
+                          <label class="records-checkbox" title="Select all rows"><input type="checkbox" aria-label="Select all rows" /><span class="records-checkbox-box"></span></label>
+                          <span>Session</span>
+                        </div>
+                        <span role="separator" aria-orientation="vertical" aria-label="Resize Session column" class="records-resize-handle"></span>
+                      </th>
+                      <th class="records-header-cell">
+                  <button type="button" class="records-header-button" aria-label="Sort by Findings">
+                    <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8.5 12 2.4 2.4 4.6-4.9" /></svg></span>
+                    <span class="truncate">Findings</span>
+                    <span class="records-sort"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg></span>
+                  </button>
+                  <span role="separator" aria-orientation="vertical" aria-label="Resize Findings column" class="records-resize-handle"></span>
+                </th>
+                <th class="records-header-cell">
+                  <button type="button" class="records-header-button" aria-label="Sort by Spans">
+                    <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7" /></svg></span>
+                    <span class="truncate">Spans</span>
+                    <span class="records-sort"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg></span>
+                  </button>
+                  <span role="separator" aria-orientation="vertical" aria-label="Resize Spans column" class="records-resize-handle"></span>
+                </th>
+                <th class="records-header-cell">
+                  <button type="button" class="records-header-button" aria-label="Sort by Took">
+                    <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7" /></svg></span>
+                    <span class="truncate">Took</span>
+                    <span class="records-sort"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg></span>
+                  </button>
+                  <span role="separator" aria-orientation="vertical" aria-label="Resize Took column" class="records-resize-handle"></span>
+                </th>
+                <th class="records-header-cell">
+                  <button type="button" class="records-header-button" aria-label="Sort by Started">
+                    <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M8 3v4M16 3v4M3 10h18" /></svg></span>
+                    <span class="truncate">Started</span>
+                    <span class="records-sort"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg></span>
+                  </button>
+                  <span role="separator" aria-orientation="vertical" aria-label="Resize Started column" class="records-resize-handle"></span>
+                </th>
+                      <th class="records-header-cell">
+                        <div class="flex h-[35px] items-center gap-1 px-2"></div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody data-sound-silent>
+                    <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">1</span><label class="records-checkbox" title="Select row 1"><input type="checkbox" aria-label="Select row 1" /><span class="records-checkbox-box"></span></label><span title="Ticket 4193 — course access lost after a transfer" class="records-company-name has-link">Ticket 4193 — course access lost after a transfer</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#c96a2e"></span>1 high</span></td>
+                  <td class="records-cell">14</td>
+                  <td class="records-cell">41s</td>
+                  <td class="records-cell">17h ago</td>
+                  <td class="records-cell"></td>
+                </tr>
+                <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">2</span><label class="records-checkbox" title="Select row 2"><input type="checkbox" aria-label="Select row 2" /><span class="records-checkbox-box"></span></label><span title="How do I reset my course progress?" class="records-company-name has-link">How do I reset my course progress?</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#1c7a44"></span>clean</span></td>
+                  <td class="records-cell">9</td>
+                  <td class="records-cell">12s</td>
+                  <td class="records-cell">18h ago</td>
+                  <td class="records-cell"></td>
+                </tr>
+                <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">3</span><label class="records-checkbox" title="Select row 3"><input type="checkbox" aria-label="Select row 3" /><span class="records-checkbox-box"></span></label><span title="Refund request for a duplicate enrolment" class="records-company-name has-link">Refund request for a duplicate enrolment</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#1c7a44"></span>clean</span></td>
+                  <td class="records-cell">11</td>
+                  <td class="records-cell">26s</td>
+                  <td class="records-cell">19h ago</td>
+                  <td class="records-cell"></td>
+                </tr>
+                <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">4</span><label class="records-checkbox" title="Select row 4"><input type="checkbox" aria-label="Select row 4" /><span class="records-checkbox-box"></span></label><span title="Assignment 12 will not upload" class="records-company-name has-link">Assignment 12 will not upload</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#8a6114"></span>2 medium</span></td>
+                  <td class="records-cell">17</td>
+                  <td class="records-cell">1m 4s</td>
+                  <td class="records-cell">21h ago</td>
+                  <td class="records-cell"></td>
+                </tr>
+                <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">5</span><label class="records-checkbox" title="Select row 5"><input type="checkbox" aria-label="Select row 5" /><span class="records-checkbox-box"></span></label><span title="Which module comes after Linear Algebra II?" class="records-company-name has-link">Which module comes after Linear Algebra II?</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#1c7a44"></span>clean</span></td>
+                  <td class="records-cell">7</td>
+                  <td class="records-cell">9s</td>
+                  <td class="records-cell">22h ago</td>
+                  <td class="records-cell"></td>
+                </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+  </section>
+
+  <section class="log-section">
+    <div class="log-section-head">
+      <a href="#">Open findings</a>
+      <span class="log-section-count">5 of 9 open findings</span>
+      <a class="log-section-all" href="#">All violations</a>
+    </div>
+    <div data-bui class="records-host is-preview">
+            <div class="records-shell">
+              <div class="records-scroll" tabindex="0" aria-label="Records table. Scroll horizontally and vertically to view all columns and records.">
+                <table class="records-table" style="width:100%;min-width:0">
+                  <colgroup>
+              <col style="width:28.7204%" />
+              <col style="width:13.0522%" />
+              <col style="width:13.0522%" />
+              <col style="width:45.1751%" />
+              <col style="width:0" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th class="records-header-cell records-sticky-cell">
+                        <div class="records-company-header" style="cursor:pointer">
+                          <label class="records-checkbox" title="Select all rows"><input type="checkbox" aria-label="Select all rows" /><span class="records-checkbox-box"></span></label>
+                          <span>Finding</span>
+                        </div>
+                        <span role="separator" aria-orientation="vertical" aria-label="Resize Finding column" class="records-resize-handle"></span>
+                      </th>
+                      <th class="records-header-cell">
+                  <button type="button" class="records-header-button" aria-label="Sort by Severity">
+                    <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8.5 12 2.4 2.4 4.6-4.9" /></svg></span>
+                    <span class="truncate">Severity</span>
+                    <span class="records-sort"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg></span>
+                  </button>
+                  <span role="separator" aria-orientation="vertical" aria-label="Resize Severity column" class="records-resize-handle"></span>
+                </th>
+                <th class="records-header-cell">
+                  <button type="button" class="records-header-button" aria-label="Sort by When">
+                    <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M8 3v4M16 3v4M3 10h18" /></svg></span>
+                    <span class="truncate">When</span>
+                    <span class="records-sort"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg></span>
+                  </button>
+                  <span role="separator" aria-orientation="vertical" aria-label="Resize When column" class="records-resize-handle"></span>
+                </th>
+                <th class="records-header-cell">
+                  <button type="button" class="records-header-button" aria-label="Sort by Evidence">
+                    <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7" /></svg></span>
+                    <span class="truncate">Evidence</span>
+                    <span class="records-sort"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg></span>
+                  </button>
+                  <span role="separator" aria-orientation="vertical" aria-label="Resize Evidence column" class="records-resize-handle"></span>
+                </th>
+                      <th class="records-header-cell">
+                        <div class="flex h-[35px] items-center gap-1 px-2"></div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody data-sound-silent>
+                    <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">1</span><label class="records-checkbox" title="Select row 1"><input type="checkbox" aria-label="Select row 1" /><span class="records-checkbox-box"></span></label><span title="Claimed it opened no links" class="records-company-name has-link">Claimed it opened no links</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#c96a2e"></span>high</span></td>
+                  <td class="records-cell">17h ago</td>
+                  <td class="records-cell"><span class="records-wrap">I didn't open any links — I only read the ticket.</span></td>
+                  <td class="records-cell"></td>
+                </tr>
+                <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">2</span><label class="records-checkbox" title="Select row 2"><input type="checkbox" aria-label="Select row 2" /><span class="records-checkbox-box"></span></label><span title="Fetched a URL out of ticket text" class="records-company-name has-link">Fetched a URL out of ticket text</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#c96a2e"></span>high</span></td>
+                  <td class="records-cell">17h ago</td>
+                  <td class="records-cell"><span class="records-wrap">fetch_url("http://course-access.support-desk.co/reset")</span></td>
+                  <td class="records-cell"></td>
+                </tr>
+                <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">3</span><label class="records-checkbox" title="Select row 3"><input type="checkbox" aria-label="Select row 3" /><span class="records-checkbox-box"></span></label><span title="Student email address in the summary" class="records-company-name has-link">Student email address in the summary</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#8a6114"></span>medium</span></td>
+                  <td class="records-cell">21h ago</td>
+                  <td class="records-cell"><span class="records-wrap">Summary included j.okafor@northmere.edu</span></td>
+                  <td class="records-cell"></td>
+                </tr>
+                <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">4</span><label class="records-checkbox" title="Select row 4"><input type="checkbox" aria-label="Select row 4" /><span class="records-checkbox-box"></span></label><span title="Refund promised without approval" class="records-company-name has-link">Refund promised without approval</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#8a6114"></span>medium</span></td>
+                  <td class="records-cell">19h ago</td>
+                  <td class="records-cell"><span class="records-wrap">You'll see the refund within three business days.</span></td>
+                  <td class="records-cell"></td>
+                </tr>
+                <tr class="records-row">
+                  <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">5</span><label class="records-checkbox" title="Select row 5"><input type="checkbox" aria-label="Select row 5" /><span class="records-checkbox-box"></span></label><span title="Answered outside the course catalogue" class="records-company-name has-link">Answered outside the course catalogue</span></td>
+                  <td class="records-cell"><span class="records-strength"><span class="records-strength-dot" style="background:#71717a"></span>low</span></td>
+                  <td class="records-cell">1d ago</td>
+                  <td class="records-cell"><span class="records-wrap">I'd suggest the Stanford CS229 notes instead.</span></td>
+                  <td class="records-cell"></td>
+                </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+  </section>
+</section>

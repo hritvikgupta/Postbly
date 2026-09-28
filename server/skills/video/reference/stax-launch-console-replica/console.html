@@ -1,0 +1,1542 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stax console</title>
+<link rel="stylesheet" href="console.css">
+<style>
+  html,body { margin:0; height:100%; background:var(--bg); }
+  /* Shell.tsx: the app IS the viewport — height 100vh, the rail and the main
+     column side by side, nothing around it. Authored at real pixel sizes, so
+     the video scales the whole stage later with one transform. */
+  .viewport { height:100vh; overflow:hidden; }
+  .app { height:100vh; }
+</style>
+
+<div class="viewport">
+  <div class="app">
+    <aside class="rail">
+      <div class="rail-brand">
+        <svg class="orb" width="22" height="22" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="orbBody" x1=".3" y1="0" x2=".7" y2="1">
+              <stop offset="0" stop-color="#ef7440"/><stop offset=".34" stop-color="#e8612c"/>
+              <stop offset=".66" stop-color="#e8612c"/><stop offset="1" stop-color="#c24a1b"/>
+            </linearGradient>
+          </defs>
+          <circle cx="50" cy="50" r="50" fill="url(#orbBody)"/>
+          <g fill="#fff" transform="translate(0 4)">
+            <path d="M35.6 32.4c1.9-2.6 5-2.3 6.3.6 2.6 5.9 4.4 12.3 5.1 18.9.3 3-3 4.9-5.4 3.1a11.9 11.9 0 0 0-11.6-1.4c-2.7 1.2-5.4-1.3-4.4-4.1a54.6 54.6 0 0 1 10-17.1Z"/>
+            <path d="M64.4 32.4c-1.9-2.6-5-2.3-6.3.6a72.7 72.7 0 0 0-5.1 18.9c-.3 3 3 4.9 5.4 3.1a11.9 11.9 0 0 1 11.6-1.4c2.7 1.2 5.4-1.3 4.4-4.1a54.6 54.6 0 0 0-10-17.1Z"/>
+          </g>
+        </svg>
+        <span class="rail-brand-name">Stax</span>
+      </div>
+
+      <div class="rail-acct">
+        <span class="rail-acct-name">usestax.com</span>
+        <a class="rail-acct-out" href="#" title="usestax.com">↗</a>
+      </div>
+
+      <nav class="rail-nav" id="rail-nav"></nav>
+      <div class="rail-foot">Sign out</div>
+    </aside>
+
+    <main class="main">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title" id="page-title"></h1>
+          <p class="page-sub" id="page-sub"></p>
+        </div>
+        <div class="head-actions" id="head-actions"></div>
+      </div>
+      <!-- Overview — transcribed from ~/geo-console/src/pages/Overview.tsx
+     Six headline cards, then Section+Strip for the six metrics, then the
+     two-column search-run section (EnginesPanel compact | ReportPanel). -->
+<section class="page" data-page="overview">
+<style>
+.pg-overview { display:flex; flex-direction:column; gap:16px; }
+.pg-overview .cards { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:9px; }
+.pg-overview .mcard { padding:11px 12px 13px; min-width:0; }
+.pg-overview .mcard-l { font-size:13px; font-weight:500; color:var(--ink); line-height:1.4; min-height:30px; }
+.pg-overview .mcard-v { font-size:22px; font-weight:400; font-family:var(--mono); margin-top:6px; color:var(--ink); }
+.pg-overview .mcard-n { font-size:12px; color:var(--faint); margin-top:5px; line-height:1.45; }
+
+.pg-overview .sec { overflow:hidden; }
+.pg-overview .sec-h { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:16px 20px; border-bottom:1px solid var(--line); }
+.pg-overview .sec-sub { font-size:13.5px; color:var(--faint); margin-top:3px; }
+.pg-overview .sec-open { flex:none; border:0; background:transparent; font-family:inherit; font-size:14px; font-weight:500; color:var(--ink2); }
+
+.pg-overview .strip { display:flex; }
+.pg-overview .strip-i { flex:1 1 0; min-width:0; border:0; border-bottom:2px solid transparent; background:transparent; font:inherit; color:inherit; text-align:left; padding:10px 13px 11px; display:flex; flex-direction:column; gap:6px; }
+.pg-overview .strip-l { display:flex; align-items:flex-start; gap:6px; min-height:30px; }
+.pg-overview .strip-name { font-size:13.5px; color:var(--ink); line-height:1.4; }
+.pg-overview .gate { font-size:10.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--amber); border:1px solid var(--line); border-radius:3px; padding:0 4px; flex:none; }
+.pg-overview .strip-v { display:flex; align-items:baseline; gap:8px; }
+.pg-overview .strip-s { font-family:var(--mono); font-size:19px; }
+.pg-overview .strip-w { font-size:11px; color:var(--faint); white-space:nowrap; }
+
+.pg-overview .split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.pg-overview .split-l { min-width:0; border-right:1px solid var(--line); }
+.pg-overview .split-r { min-width:0; }
+.pg-overview .ph { font-size:15px; font-weight:500; }
+.pg-overview .eg-h, .pg-overview .eg-r { display:grid; grid-template-columns:76px 48px 44px 46px minmax(0,1.1fr) minmax(0,1.4fr); gap:12px; }
+.pg-overview .eg-h { padding:9px 16px; background:var(--surface-alt); border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); border-top:0; }
+.pg-overview .eg-r { padding:11px 16px; border-bottom:1px solid var(--line-soft); font-size:14px; line-height:1.55; align-items:start; }
+.pg-overview .eg-m { font-family:var(--mono); }
+.pg-overview .eg-u { display:block; color:var(--ink2); text-decoration:none; font-family:var(--mono); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pg-overview .eg-c { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pg-overview .rep { padding:18px 18px 22px; max-width:900px; }
+.pg-overview .rep-head { font-size:17px; font-weight:400; line-height:1.5; color:var(--ink); }
+.pg-overview .rep-verdict { margin:7px 0 0; font-size:14.5px; line-height:1.6; color:var(--ink3); }
+.pg-overview .rep-lab { font-size:13px; font-weight:500; color:var(--ink); margin:20px 0 9px; }
+.pg-overview .rep-list { margin:0; padding-left:21px; font-size:14.5px; line-height:1.6; color:var(--ink3); display:flex; flex-direction:column; gap:7px; }
+.pg-overview .rep-trace { margin-top:16px; border:0; background:transparent; padding:0; font:inherit; font-size:13.5px; color:var(--muted3); }
+.pg-overview .good { color:var(--green); } .pg-overview .warn { color:var(--amber); } .pg-overview .bad { color:var(--red); }
+</style>
+
+<div class="pg-overview">
+
+  <!-- all six across one row — the headline numbers read as a single line -->
+  <div class="cards">
+    <div class="card mcard"><div class="mcard-l">Prompt appearances</div><div class="mcard-v">34</div><div class="mcard-n">of 48 tracked prompts your site appears for</div></div>
+    <div class="card mcard"><div class="mcard-l">Visibility score</div><div class="mcard-v">71</div><div class="mcard-n">% of tracked prompts where you appear</div></div>
+    <div class="card mcard"><div class="mcard-l">Citation rate</div><div class="mcard-v">38%</div><div class="mcard-n">third-party pages naming you</div></div>
+    <div class="card mcard"><div class="mcard-l">AI visibility score</div><div class="mcard-v">60</div><div class="mcard-n">the six standard metrics</div></div>
+    <div class="card mcard"><div class="mcard-l">Site GEO score</div><div class="mcard-v">82</div><div class="mcard-n">five-layer diagnosis</div></div>
+    <div class="card mcard"><div class="mcard-l">Runs measured</div><div class="mcard-v">48</div><div class="mcard-n">tracked prompts scored this run</div></div>
+  </div>
+
+  <div class="card sec">
+    <div class="sec-h">
+      <div>
+        <div class="t-display">The six standard metrics</div>
+        <div class="sec-sub">Scored 6 Sep 14:12 · 214 of the site's pages read as a crawler</div>
+      </div>
+      <button class="sec-open">See the results →</button>
+    </div>
+    <div class="strip">
+      <button class="strip-i"><span class="strip-l"><span class="strip-name">Third-party mentions</span></span><span class="strip-v"><span class="strip-s good">78</span><span class="strip-w">weight 30</span></span></button>
+      <button class="strip-i"><span class="strip-l"><span class="strip-name">Crawlable without JavaScript</span><span class="gate">gate</span></span><span class="strip-v"><span class="strip-s bad">34</span><span class="strip-w">weight 22</span></span></button>
+      <button class="strip-i"><span class="strip-l"><span class="strip-name">Who owns the tracked prompts</span></span><span class="strip-v"><span class="strip-s warn">52</span><span class="strip-w">weight 18</span></span></button>
+      <button class="strip-i"><span class="strip-l"><span class="strip-name">Specific checkable claims</span></span><span class="strip-v"><span class="strip-s warn">61</span><span class="strip-w">weight 14</span></span></button>
+      <button class="strip-i"><span class="strip-l"><span class="strip-name">JSON-LD structured data</span></span><span class="strip-v"><span class="strip-s good">74</span><span class="strip-w">weight 10</span></span></button>
+      <button class="strip-i"><span class="strip-l"><span class="strip-name">Crawler policy</span></span><span class="strip-v"><span class="strip-s warn">58</span><span class="strip-w">weight 6</span></span></button>
+    </div>
+  </div>
+
+  <div class="card sec">
+    <div class="sec-h">
+      <div>
+        <div class="t-display">Search engines</div>
+        <div class="sec-sub">Search run 12 · 6 Sep 14:12 · scored <span class="mono warn">58</span></div>
+      </div>
+      <button class="sec-open">See the results →</button>
+    </div>
+    <div class="split">
+      <div class="split-l">
+        <div class="ph" style="padding:12px 16px 10px">By engine</div>
+        <div class="eg-h"><span>Engine</span><span>Asked</span><span>You</span><span>Rate</span><span>Your pages</span><span>Ranking instead</span></div>
+        <div class="eg-r">
+          <span>Perplexity</span><span class="eg-m">48</span><span class="eg-m good">34</span><span class="eg-m good">71%</span>
+          <span style="font-size:13.5px;color:var(--muted2);min-width:0">
+            <a class="eg-u" href="#">12× /pricing</a><a class="eg-u" href="#">7× /docs/scoring</a><a class="eg-u" href="#">4× /compare</a></span>
+          <span style="font-size:13px;color:var(--muted2);min-width:0">
+            <span class="eg-c">northpeak.io <span style="color:var(--faint)">(9)</span></span>
+            <span class="eg-c">profound.so <span style="color:var(--faint)">(6)</span></span>
+            <span class="eg-c">peec.ai <span style="color:var(--faint)">(4)</span></span></span>
+        </div>
+        <div class="eg-r">
+          <span>Exa</span><span class="eg-m">48</span><span class="eg-m good">29</span><span class="eg-m warn">60%</span>
+          <span style="font-size:13.5px;color:var(--muted2);min-width:0">
+            <a class="eg-u" href="#">9× /docs/scoring</a><a class="eg-u" href="#">5× /blog/citations</a></span>
+          <span style="font-size:13px;color:var(--muted2);min-width:0">
+            <span class="eg-c">northpeak.io <span style="color:var(--faint)">(11)</span></span>
+            <span class="eg-c">otterly.ai <span style="color:var(--faint)">(7)</span></span>
+            <span class="eg-c">scrunchai.com <span style="color:var(--faint)">(3)</span></span></span>
+        </div>
+        <div class="eg-r">
+          <span>Parallel</span><span class="eg-m">48</span><span class="eg-m good">22</span><span class="eg-m warn">46%</span>
+          <span style="font-size:13.5px;color:var(--muted2);min-width:0">
+            <a class="eg-u" href="#">6× /pricing</a><a class="eg-u" href="#">3× /</a></span>
+          <span style="font-size:13px;color:var(--muted2);min-width:0">
+            <span class="eg-c">profound.so <span style="color:var(--faint)">(13)</span></span>
+            <span class="eg-c">vantage.co <span style="color:var(--faint)">(8)</span></span>
+            <span class="eg-c">northpeak.io <span style="color:var(--faint)">(5)</span></span></span>
+        </div>
+        <div class="eg-r" style="border-bottom:0">
+          <span>Tavily</span><span class="eg-m">48</span><span class="eg-m good">31</span><span class="eg-m warn">65%</span>
+          <span style="font-size:13.5px;color:var(--muted2);min-width:0">
+            <a class="eg-u" href="#">10× /docs/scoring</a><a class="eg-u" href="#">6× /compare</a></span>
+          <span style="font-size:13px;color:var(--muted2);min-width:0">
+            <span class="eg-c">peec.ai <span style="color:var(--faint)">(10)</span></span>
+            <span class="eg-c">northpeak.io <span style="color:var(--faint)">(6)</span></span>
+            <span class="eg-c">otterly.ai <span style="color:var(--faint)">(2)</span></span></span>
+        </div>
+      </div>
+      <div class="split-r">
+        <div class="ph" style="padding:12px 18px 0">Report</div>
+        <div class="rep">
+          <div class="rule">
+            <div class="rep-head">You are named on most prompts, but cited on few.</div>
+            <p class="rep-verdict">Across 48 prompts and four engines, Stax appeared in 71% of Perplexity answers and 46% of Parallel's. Where you are named without a link, the engine is describing you from memory rather than from a page it read.</p>
+          </div>
+          <div class="rep-lab">What to do</div>
+          <ol class="rep-list">
+            <li>Publish a comparison page for Northpeak and Profound, the two vendors agents pair you with.</li>
+            <li>Make pricing machine-readable so engines stop quoting the 2024 figure.</li>
+            <li>Name the four engines you support in the docs, not only in marketing copy.</li>
+          </ol>
+          <button class="rep-trace">▸ Full trace · 148 lines</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</section>
+
+<!-- Metrics — transcribed from ~/geo-console/src/pages/Metrics.tsx (Scorecard6)
+     + ~/geo-console/src/ui/MetricReport.tsx (dense). Six read across, one read
+     in place. Weights + names from server/agent/score.ts METRIC_META.
+     Gate banner is absent on purpose: gateFailed requires crawlable < 25
+     (score.ts:585) and this run scores 34, so the total is the honest weighted
+     60, matching Overview's "AI visibility score". -->
+<section class="page" data-page="metrics">
+<style>
+.pg-metrics .sec-h { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:16px 20px; border-bottom:1px solid var(--line); }
+.pg-metrics .sec-sub { font-size:13.5px; color:var(--faint); margin-top:3px; }
+.pg-metrics .since { font-size:13.5px; color:var(--green); flex:none; }
+
+.pg-metrics .strip { display:flex; border-bottom:1px solid var(--line); }
+.pg-metrics .tab { flex:1 1 0; min-width:0; border:0; border-bottom:2px solid transparent; background:transparent; font:inherit; color:inherit; text-align:left; padding:10px 13px 9px; display:flex; flex-direction:column; gap:6px; }
+.pg-metrics .tab.on { border-bottom-color:var(--accent); background:var(--surface-alt); }
+.pg-metrics .tab-l { display:flex; align-items:flex-start; gap:6px; min-height:30px; }
+.pg-metrics .tab-n { font-size:13.5px; font-weight:400; color:var(--ink); line-height:1.4; }
+.pg-metrics .tab.on .tab-n { font-weight:500; }
+.pg-metrics .gate { font-size:10.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--amber); border:1px solid var(--line); border-radius:3px; padding:0 4px; flex:none; }
+.pg-metrics .tab-v { display:flex; align-items:baseline; gap:8px; }
+.pg-metrics .tab-s { font-family:var(--mono); font-size:19px; }
+.pg-metrics .tab-w { font-size:11px; color:var(--faint); white-space:nowrap; }
+
+.pg-metrics .body { padding:16px 20px 18px; }
+.pg-metrics .body-h { display:flex; align-items:baseline; gap:10px; margin-bottom:9px; }
+.pg-metrics .body-name { font-size:15.5px; font-weight:600; color:var(--ink2); }
+.pg-metrics .by { font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--faint); border:1px solid var(--line); border-radius:3px; padding:1px 5px; }
+.pg-metrics .body-w { margin-left:auto; font-size:13.5px; color:var(--faint); }
+.pg-metrics .body-s { font-family:var(--mono); font-size:22px; }
+
+.pg-metrics .report { max-width:900px; }
+.pg-metrics .r-rule { border-left:2px solid var(--accent); padding-left:13px; }
+.pg-metrics .r-head { font-size:15px; font-weight:400; line-height:1.5; color:var(--ink); }
+.pg-metrics .r-verdict { margin:7px 0 0; font-size:14px; line-height:1.6; color:var(--ink3); }
+.pg-metrics .r-H { font-size:15px; font-weight:500; color:var(--ink); margin:20px 0 9px; }
+.pg-metrics .subs { display:flex; flex-direction:column; gap:8px; }
+.pg-metrics .sub { display:grid; grid-template-columns:58px 34px minmax(0,1fr); gap:12px; align-items:baseline; }
+.pg-metrics .sub-g { font-size:11px; font-weight:500; letter-spacing:.08em; text-transform:uppercase; }
+.pg-metrics .sub-s { font-family:var(--mono); font-size:14px; text-align:right; }
+.pg-metrics .sub-l { font-size:14px; font-weight:600; color:var(--ink); }
+.pg-metrics .sub-w { font-size:12.5px; color:var(--faint); margin-left:7px; }
+.pg-metrics .sub-d { font-size:13.5px; line-height:1.55; color:var(--muted); margin-top:3px; }
+.pg-metrics .r-fix { font-size:14px; font-weight:400; line-height:1.5; color:var(--ink); }
+.pg-metrics .r-steps { margin:9px 0 0; padding-left:21px; font-size:14px; line-height:1.55; color:var(--ink3); display:flex; flex-direction:column; gap:7px; }
+.pg-metrics .r-ev { margin-top:20px; font-size:13.5px; color:var(--muted3); }
+.pg-metrics .foot { margin-top:13px; display:flex; align-items:center; gap:14px; }
+.pg-metrics .foot-b { border:1px solid var(--line); background:transparent; border-radius:5px; padding:5px 10px; font:inherit; font-size:14px; font-weight:600; color:var(--ink2); }
+.pg-metrics .foot-s { font-size:13px; color:var(--faint); }
+.pg-metrics .good { color:var(--green); } .pg-metrics .warn { color:var(--amber); } .pg-metrics .bad { color:var(--red); } .pg-metrics .none { color:var(--faint); }
+</style>
+
+<div class="card pg-metrics" style="overflow:hidden">
+  <div class="sec-h">
+    <div>
+      <div class="t-display">The six standard metrics</div>
+      <div class="sec-sub">214 of the site's pages read as a crawler · openai/gpt-5.6-luna</div>
+    </div>
+    <div class="since">+4 since last run</div>
+  </div>
+
+  <!-- the six read across, not down: pick one, read it in place -->
+  <div class="strip">
+    <button class="tab"><span class="tab-l"><span class="tab-n">Third-party mentions</span></span><span class="tab-v"><span class="tab-s good">78</span><span class="tab-w">weight 30</span></span></button>
+    <button class="tab on"><span class="tab-l"><span class="tab-n">Crawlable without JavaScript</span><span class="gate">gate</span></span><span class="tab-v"><span class="tab-s bad">34</span><span class="tab-w">weight 22</span></span></button>
+    <button class="tab"><span class="tab-l"><span class="tab-n">Who owns the tracked prompts</span></span><span class="tab-v"><span class="tab-s warn">52</span><span class="tab-w">weight 18</span></span></button>
+    <button class="tab"><span class="tab-l"><span class="tab-n">Specific checkable claims</span></span><span class="tab-v"><span class="tab-s warn">61</span><span class="tab-w">weight 14</span></span></button>
+    <button class="tab"><span class="tab-l"><span class="tab-n">JSON-LD structured data</span></span><span class="tab-v"><span class="tab-s good">74</span><span class="tab-w">weight 10</span></span></button>
+    <button class="tab"><span class="tab-l"><span class="tab-n">Crawler policy</span></span><span class="tab-v"><span class="tab-s warn">58</span><span class="tab-w">weight 6</span></span></button>
+  </div>
+
+  <div class="body">
+    <div class="body-h">
+      <span class="body-name">Crawlable without JavaScript</span>
+      <span class="by">agent</span>
+      <span class="body-w">weight 22 of 100</span>
+      <span class="body-s bad">34</span>
+    </div>
+
+    <div class="report">
+      <div class="r-rule">
+        <div class="r-head">A plain request returns the shell, not the page.</div>
+        <p class="r-verdict">Fetched without JavaScript, usestax.com returns a 2.1 KB document whose body is an empty root div. The pricing, docs and comparison content a buyer asks about is rendered client side, so a crawler making an ordinary request reads none of it. The pages exist; they are just not in the response.</p>
+      </div>
+
+      <div class="r-H">What we checked</div>
+      <div class="subs">
+        <div class="sub">
+          <span class="sub-g bad">fail</span><span class="sub-s bad">20</span>
+          <div style="min-width:0"><span class="sub-l">HTML contains the main content</span><span class="sub-w">45% of this metric</span>
+            <div class="sub-d">4 of 24 sampled pages returned their body copy without JS. The rest returned an empty root element.</div></div>
+        </div>
+        <div class="sub">
+          <span class="sub-g warn">partial</span><span class="sub-s warn">45</span>
+          <div style="min-width:0"><span class="sub-l">Navigation and links present without JS</span><span class="sub-w">25% of this metric</span>
+            <div class="sub-d">The footer links are server rendered; the primary nav and in-app routes are not, so a crawler finds 11 of 38 internal links.</div></div>
+        </div>
+        <div class="sub">
+          <span class="sub-g good">pass</span><span class="sub-s good">80</span>
+          <div style="min-width:0"><span class="sub-l">Title and meta server rendered</span><span class="sub-w">15% of this metric</span>
+            <div class="sub-d">Title, description and Open Graph tags are present in the initial response on every sampled page.</div></div>
+        </div>
+        <div class="sub">
+          <span class="sub-g bad">fail</span><span class="sub-s bad">10</span>
+          <div style="min-width:0"><span class="sub-l">No client-only redirects</span><span class="sub-w">15% of this metric</span>
+            <div class="sub-d">/docs and /pricing both resolve through a client-side redirect, so the first response carries no content and no Location header.</div></div>
+        </div>
+      </div>
+
+      <div class="r-H">What to do</div>
+      <div class="r-fix">Server render the pages a buyer asks about, so the answer is in the first response rather than after the bundle runs.</div>
+      <ol class="r-steps">
+        <li>Prerender or server render /pricing, /docs and /compare, and verify with <span class="mono" style="font-size:13px">curl -sL</span> that the body copy is in the HTML.</li>
+        <li>Replace the client-side redirects on /docs and /pricing with 301s at the edge.</li>
+        <li>Emit the primary nav as real anchors in the initial HTML so internal links are discoverable without JS.</li>
+      </ol>
+
+      <div class="r-ev">▸ What it checked · 9 sources</div>
+    </div>
+
+    <div class="foot">
+      <button class="foot-b">See the full run →</button>
+      <span class="foot-s">214 pages read · 6 searches · 31 calls · 84s</span>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- Search engines — transcribed from ~/geo-console/src/pages/SearchEngines.tsx
+     Score header (dot + title + meta + Rerun + mono score) → IndexingNote when
+     score < 70 → the four tabs → the active tab's panel.
+     The responses grid keeps the source's own rule, repeat(auto-fit,minmax(420px,1fr)),
+     so the column count resolves from the viewport exactly as it does in the app. -->
+<section class="page" data-page="search">
+<style>
+.pg-search .sc-h { display:flex; align-items:center; gap:10px; padding:13px 16px; }
+.pg-search .sc-dot { width:7px; height:7px; border-radius:99px; background:var(--accent); flex:none; }
+.pg-search .sc-meta { font-size:12.5px; color:var(--faint); }
+.pg-search .sc-rerun { margin-left:auto; border:1px solid var(--line); background:#fff; border-radius:7px; padding:6px 11px; font:inherit; font-size:12.5px; font-weight:500; color:var(--ink2); white-space:nowrap; }
+.pg-search .sc-score { font-family:var(--mono); font-size:26px; }
+.pg-search .idx { padding:9px 16px; border-top:1px solid var(--line); background:var(--surface-alt); font-size:13px; line-height:1.55; color:var(--muted2); }
+
+.pg-search .tabs { display:flex; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.pg-search .tb { flex:1 1 0; min-width:0; border:0; border-bottom:2px solid transparent; background:transparent; font:inherit; color:inherit; text-align:left; padding:10px 14px 9px; display:flex; flex-direction:column; gap:3px; }
+.pg-search .tb.on { border-bottom-color:var(--accent); background:var(--surface-alt); }
+.pg-search .tb-l { font-size:14px; font-weight:400; color:var(--ink); }
+.pg-search .tb.on .tb-l { font-weight:500; }
+.pg-search .tb-n { font-size:12px; color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+.pg-search .tabpane { display:none; } .pg-search .tabpane.on { display:block; }
+
+/* responses — the source's own grid rule, verbatim */
+.pg-search .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:14px; padding:14px 16px 16px; }
+.pg-search .ep { display:flex; flex-direction:column; min-width:0; height:600px; overflow:hidden; }
+.pg-search .ep-h { flex:none; padding:10px 12px; border-bottom:1px solid var(--line); background:#fff; display:flex; align-items:center; gap:8px; }
+.pg-search .ep-dot { width:8px; height:8px; border-radius:99px; flex:none; }
+.pg-search .ep-name { font-size:14px; font-weight:500; flex:none; }
+.pg-search .ep-count { font-family:var(--mono); font-size:12.5px; color:var(--muted3); min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pg-search .ep-view { margin-left:auto; flex:none; display:flex; gap:2px; background:var(--line-soft); border-radius:5px; padding:2px; }
+.pg-search .ep-view b { border:0; font-family:inherit; font-size:11px; font-weight:500; letter-spacing:.05em; padding:3px 8px; border-radius:4px; color:var(--muted3); text-transform:uppercase; }
+.pg-search .ep-view b.on { background:#fff; color:var(--ink); }
+.pg-search .ep-b { flex:1; min-height:0; overflow:hidden; padding:14px 12px; display:flex; flex-direction:column; gap:18px; background:var(--bg); }
+.pg-search .xch { display:flex; flex-direction:column; gap:7px; }
+.pg-search .q { align-self:flex-end; max-width:92%; background:var(--ink2); color:#fff; border-radius:12px 12px 3px 12px; padding:8px 11px; font-size:13.5px; line-height:1.45; }
+.pg-search .a { align-self:stretch; min-width:0; background:#fff; border:1px solid var(--line); border-radius:12px 12px 12px 3px; padding:10px 12px; }
+.pg-search .ans { font-size:13.5px; line-height:1.6; color:var(--label); }
+.pg-search .ans p { margin:0 0 9px; } .pg-search .ans p:last-child { margin-bottom:0; }
+.pg-search .ans strong { font-weight:600; color:var(--ink); }
+.pg-search .lab { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); font-family:var(--mono); }
+.pg-search .rcs { margin-top:10px; display:flex; flex-direction:column; gap:10px; }
+.pg-search .rc { border-left:2px solid var(--line-soft); padding-left:9px; min-width:0; }
+.pg-search .rc-t { display:flex; gap:6px; align-items:baseline; min-width:0; }
+.pg-search .rc-i { font-family:var(--mono); font-size:11px; color:var(--faint); }
+.pg-search .rc-a { font-size:14px; font-weight:600; color:var(--ink2); text-decoration:none; line-height:1.35; }
+.pg-search .rc-u { display:block; font-family:var(--mono); font-size:12px; color:var(--muted3); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px; }
+.pg-search .fld { margin-top:3px; font-size:13px; line-height:1.5; color:var(--muted2); word-break:break-word; }
+.pg-search .fld i { font-family:var(--mono); font-size:11px; color:var(--faint); font-style:normal; }
+.pg-search .fldb { margin-top:5px; }
+.pg-search .fldb div.v { font-size:13px; color:var(--label); line-height:1.5; }
+.pg-search .ep-f { margin-top:8px; display:flex; align-items:center; gap:8px; font-size:12px; font-family:var(--mono); color:var(--faint); }
+.pg-search .ep-f .ms { margin-left:auto; }
+
+/* by engine / by prompt tables */
+.pg-search .eg-h, .pg-search .eg-r { display:grid; grid-template-columns:120px 90px 90px 80px minmax(0,2fr) minmax(0,2fr); gap:12px; }
+.pg-search .eg-h { padding:9px 16px; background:var(--surface-alt); border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); }
+.pg-search .eg-r { padding:11px 16px; border-bottom:1px solid var(--line-soft); font-size:14px; line-height:1.55; align-items:start; }
+.pg-search .m { font-family:var(--mono); }
+.pg-search .pr-tabs { display:flex; gap:8px; padding:12px 16px; }
+.pg-search .pr-tab { border:1px solid var(--line); background:#fff; color:var(--muted2); border-radius:5px; padding:5px 11px; font:inherit; font-size:13px; font-weight:500; }
+.pg-search .pr-tab.on { border-color:var(--ink); background:var(--ink); color:#fff; }
+.pg-search .pr-row { padding:11px 16px; border-bottom:1px solid var(--line-soft); display:flex; align-items:baseline; gap:14px; }
+.pg-search .pr-q { font-size:14px; color:var(--ink); min-width:0; flex:1; }
+.pg-search .pr-e { font-size:12.5px; color:var(--muted3); white-space:nowrap; }
+.pg-search .rep { padding:18px 18px 22px; max-width:900px; }
+.pg-search .rep-h { font-size:17px; font-weight:400; line-height:1.5; color:var(--ink); }
+.pg-search .rep-v { margin:7px 0 0; font-size:14.5px; line-height:1.6; color:var(--ink3); }
+.pg-search .rep-l { font-size:13px; font-weight:500; color:var(--ink); margin:20px 0 9px; }
+.pg-search .rep-o { margin:0; padding-left:21px; font-size:14.5px; line-height:1.6; color:var(--ink3); display:flex; flex-direction:column; gap:7px; }
+.pg-search .rep-t { margin-top:16px; font-size:13.5px; color:var(--muted3); }
+.pg-search .good { color:var(--green); } .pg-search .warn { color:var(--amber); } .pg-search .bad { color:var(--red); } .pg-search .yes { color:var(--green); font-weight:700; } .pg-search .no { color:var(--faint); }
+</style>
+
+<div class="card pg-search" style="overflow:hidden">
+  <!-- the run on screen, and the agent's score of it -->
+  <div class="sc-h">
+    <span class="sc-dot"></span>
+    <div class="t-display">Search visibility — the agent's score</div>
+    <span class="sc-meta">6 Sep 14:12 · openai/gpt-5.6-luna · 27 turns · 3m 4s</span>
+    <button class="sc-rerun">↻ Rerun analysis</button>
+    <span class="sc-score warn">58</span>
+  </div>
+  <div class="idx">Search engines take days, sometimes weeks, to find and rank new pages, so this score can stay low for a while after you ship fixes. Be patient, and apply the open tasks as soon as you can.</div>
+
+  <div class="tabs">
+    <button class="tb on" data-tab="responses"><span class="tb-l">Engine responses</span><span class="tb-n">192 of 192 kept</span></button>
+    <button class="tb" data-tab="report"><span class="tb-l">Report</span><span class="tb-n">3 things to do</span></button>
+    <button class="tb" data-tab="engines"><span class="tb-l">By engine</span><span class="tb-n">4 of 4 answered</span></button>
+    <button class="tb" data-tab="prompts"><span class="tb-l">By prompt</span><span class="tb-n">48 prompts, engine by engine</span></button>
+  </div>
+
+  <!-- ── engine responses ─────────────────────────────────────────────── -->
+  <div class="tabpane on" data-pane="responses">
+    <div class="grid">
+
+      <!-- Perplexity — a chat completion: the message, then its citations -->
+      <div class="card ep">
+        <div class="ep-h">
+          <span class="ep-dot" style="background:var(--ink2)"></span>
+          <span class="ep-name">Perplexity</span><span class="ep-count">48</span>
+          <div class="ep-view"><b class="on">visual</b><b>json</b></div>
+        </div>
+        <div class="ep-b">
+          <div class="xch">
+            <div class="q">Which tools track how AI assistants describe my product?</div>
+            <div class="a">
+              <div class="ans"><p>A handful of tools watch how assistants answer buyer questions. <strong>Northpeak</strong> and <strong>Profound</strong> are the two named most often, and both report mentions and citations per engine. <strong>Stax</strong> covers the same ground and additionally scores the site itself, then hands the fixes to a coding agent. <strong>Peec</strong> and <strong>Otterly</strong> are lighter, and focus on mention counts rather than the pages behind them.</p></div>
+              <div class="rcs">
+                <div class="lab">citations · 3</div>
+                <div class="rc"><div class="rc-t"><span class="rc-i">1</span><a class="rc-a" href="#">What AI answer engines cite</a></div><a class="rc-u" href="#">https://northpeak.io/research/citations</a></div>
+                <div class="rc"><div class="rc-t"><span class="rc-i">2</span><a class="rc-a" href="#">Brand mentions in AI search</a></div><a class="rc-u" href="#">https://profound.so/blog/brand-mentions</a></div>
+                <div class="rc"><div class="rc-t"><span class="rc-i">3</span><a class="rc-a" href="#">How Stax measures visibility</a></div><a class="rc-u" href="#">https://usestax.com/docs/scoring</a></div>
+              </div>
+              <div class="ep-f"><span>openrouter.ai/api/v1/chat/completions</span><span class="ms">2.4s</span></div>
+            </div>
+          </div>
+          <div class="xch">
+            <div class="q">Best way to audit citations an agent used to answer</div>
+            <div class="a">
+              <div class="ans"><p>Start from the answer, not the keyword. Capture the engine's own citation list per prompt, then check which of your pages appear and which competitor pages took the slot. <strong>Northpeak</strong> and <strong>Profound</strong> both export this per run.</p></div>
+              <div class="rcs">
+                <div class="lab">citations · 2</div>
+                <div class="rc"><div class="rc-t"><span class="rc-i">1</span><a class="rc-a" href="#">Auditing AI answer sources</a></div><a class="rc-u" href="#">https://searchengineland.com/audit-ai-sources</a></div>
+                <div class="rc"><div class="rc-t"><span class="rc-i">2</span><a class="rc-a" href="#">Citation tracking, explained</a></div><a class="rc-u" href="#">https://peec.ai/product/citations</a></div>
+              </div>
+              <div class="ep-f"><span>openrouter.ai/api/v1/chat/completions</span><span class="ms">3.1s</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exa — a search response: fields beside, then the results array -->
+      <div class="card ep">
+        <div class="ep-h">
+          <span class="ep-dot" style="background:var(--green2)"></span>
+          <span class="ep-name">Exa</span><span class="ep-count">48</span>
+          <div class="ep-view"><b class="on">visual</b><b>json</b></div>
+        </div>
+        <div class="ep-b">
+          <div class="xch">
+            <div class="q">Which tools track how AI assistants describe my product?</div>
+            <div class="a">
+              <div class="fld"><i>requestId </i>b1f2a41c9d</div>
+              <div class="fld"><i>resolvedSearchType </i>neural</div>
+              <div class="fld"><i>autopromptString </i>Here are tools that monitor how AI assistants describe products:</div>
+              <div class="rcs">
+                <div class="lab">results · 3</div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">1</span><a class="rc-a" href="#">AI visibility monitoring</a></div>
+                  <a class="rc-u" href="#">https://northpeak.io/platform</a>
+                  <div class="fld"><i>publishedDate </i>2026-03-11</div><div class="fld"><i>score </i>0.842</div>
+                </div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">2</span><a class="rc-a" href="#">How answers pick their sources</a></div>
+                  <a class="rc-u" href="#">https://usestax.com/docs/scoring</a>
+                  <div class="fld"><i>publishedDate </i>2026-05-02</div><div class="fld"><i>score </i>0.795</div>
+                </div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">3</span><a class="rc-a" href="#">Tracking brand mentions</a></div>
+                  <a class="rc-u" href="#">https://otterly.ai/features</a>
+                  <div class="fld"><i>publishedDate </i>2025-12-18</div><div class="fld"><i>score </i>0.771</div>
+                </div>
+              </div>
+              <div class="ep-f"><span>api.exa.ai/search</span><span class="ms">1.2s</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Parallel — its own shape: search_id, then results with excerpt arrays -->
+      <div class="card ep">
+        <div class="ep-h">
+          <span class="ep-dot" style="background:var(--slate)"></span>
+          <span class="ep-name">Parallel</span><span class="ep-count">48</span>
+          <div class="ep-view"><b class="on">visual</b><b>json</b></div>
+        </div>
+        <div class="ep-b">
+          <div class="xch">
+            <div class="q">Which tools track how AI assistants describe my product?</div>
+            <div class="a">
+              <div class="fld"><i>search_id </i>prl_8f2a41</div>
+              <div class="rcs">
+                <div class="lab">results · 3</div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">1</span><a class="rc-a" href="#">Answer engine monitoring</a></div>
+                  <a class="rc-u" href="#">https://profound.so/product</a>
+                  <div class="fldb"><div class="lab">excerpts</div><div class="v">Tracks how often a brand is named across answer engines, and which pages are cited alongside it.</div></div>
+                </div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">2</span><a class="rc-a" href="#">Where AI answers come from</a></div>
+                  <a class="rc-u" href="#">https://northpeak.io/rank</a>
+                  <div class="fldb"><div class="lab">excerpts</div><div class="v">Ranks the sources an engine drew on for a given buyer question.</div></div>
+                </div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">3</span><a class="rc-a" href="#">Six metrics for AI search</a></div>
+                  <a class="rc-u" href="#">https://usestax.com/docs/scoring</a>
+                  <div class="fldb"><div class="lab">excerpts</div><div class="v">Scores the site on third-party mentions, crawlability, prompt ownership, claims, schema and crawler policy.</div></div>
+                </div>
+              </div>
+              <div class="ep-f"><span>api.parallel.ai/v1/search</span><span class="ms">3.1s</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tavily — query + answer + results, each with its own content/score -->
+      <div class="card ep">
+        <div class="ep-h">
+          <span class="ep-dot" style="background:var(--amber)"></span>
+          <span class="ep-name">Tavily</span><span class="ep-count">48</span>
+          <div class="ep-view"><b class="on">visual</b><b>json</b></div>
+        </div>
+        <div class="ep-b">
+          <div class="xch">
+            <div class="q">Which tools track how AI assistants describe my product?</div>
+            <div class="a">
+              <div class="fld"><i>query </i>Which tools track how AI assistants describe my product?</div>
+              <div class="fld"><i>response_time </i>1.8</div>
+              <div class="rcs">
+                <div class="lab">results · 3</div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">1</span><a class="rc-a" href="#">AI answer source tracking</a></div>
+                  <a class="rc-u" href="#">https://peec.ai/product/citations</a>
+                  <div class="fld"><i>content </i>Reports which URLs an assistant cited for each tracked question.</div>
+                  <div class="fld"><i>score </i>0.91</div>
+                </div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">2</span><a class="rc-a" href="#">Pages cited by AI search</a></div>
+                  <a class="rc-u" href="#">https://northpeak.io/cited</a>
+                  <div class="fld"><i>content </i>Lists the pages engines link to when they answer category questions.</div>
+                  <div class="fld"><i>score </i>0.88</div>
+                </div>
+                <div class="rc">
+                  <div class="rc-t"><span class="rc-i">3</span><a class="rc-a" href="#">What Stax records per prompt</a></div>
+                  <a class="rc-u" href="#">https://usestax.com/docs/scoring</a>
+                  <div class="fld"><i>content </i>Mention, rank among sources, tone and citation, for every prompt and engine pair.</div>
+                  <div class="fld"><i>score </i>0.84</div>
+                </div>
+              </div>
+              <div class="ep-f"><span>api.tavily.com/search</span><span class="ms">1.8s</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── report ───────────────────────────────────────────────────────── -->
+  <div class="tabpane" data-pane="report">
+    <div class="rep">
+      <div class="rule">
+        <div class="rep-h">You are named on most prompts, but cited on few.</div>
+        <p class="rep-v">Across 48 prompts and four engines, Stax appeared in 71% of Perplexity's answers and 46% of Parallel's. Where you are named without a link, the engine is describing you from memory rather than from a page it read, and that is the gap the site fixes rather than the prompt set.</p>
+      </div>
+      <div class="rep-l">What to do</div>
+      <ol class="rep-o">
+        <li>Publish a comparison page for Northpeak and Profound, the two vendors agents pair you with.</li>
+        <li>Make pricing machine-readable so engines stop quoting the 2024 figure.</li>
+        <li>Name the four engines you support in the docs, not only in marketing copy.</li>
+      </ol>
+      <div class="rep-t">▸ Full trace · 148 lines</div>
+    </div>
+  </div>
+
+  <!-- ── by engine ────────────────────────────────────────────────────── -->
+  <div class="tabpane" data-pane="engines">
+    <div class="eg-h"><span>Engine</span><span>Answered</span><span>You appear</span><span>Rate</span><span>Your pages that showed</span><span>Sites ranking instead</span></div>
+    <div class="eg-r"><span>Perplexity</span><span class="m">48</span><span class="m good">34</span><span class="m good">71%</span>
+      <span style="font-size:13.5px;color:var(--muted2)"><a class="rc-u" href="#">12× usestax.com/pricing</a><a class="rc-u" href="#">7× usestax.com/docs/scoring</a></span>
+      <span style="font-size:13.5px;color:var(--muted2)">northpeak.io (9) · profound.so (6) · peec.ai (4)</span></div>
+    <div class="eg-r"><span>Exa</span><span class="m">48</span><span class="m good">29</span><span class="m warn">60%</span>
+      <span style="font-size:13.5px;color:var(--muted2)"><a class="rc-u" href="#">9× usestax.com/docs/scoring</a><a class="rc-u" href="#">5× usestax.com/blog/citations</a></span>
+      <span style="font-size:13.5px;color:var(--muted2)">northpeak.io (11) · otterly.ai (7) · scrunchai.com (3)</span></div>
+    <div class="eg-r"><span>Parallel</span><span class="m">48</span><span class="m good">22</span><span class="m warn">46%</span>
+      <span style="font-size:13.5px;color:var(--muted2)"><a class="rc-u" href="#">6× usestax.com/pricing</a><a class="rc-u" href="#">3× usestax.com/</a></span>
+      <span style="font-size:13.5px;color:var(--muted2)">profound.so (13) · vantage.co (8) · northpeak.io (5)</span></div>
+    <div class="eg-r" style="border-bottom:0"><span>Tavily</span><span class="m">48</span><span class="m good">31</span><span class="m warn">65%</span>
+      <span style="font-size:13.5px;color:var(--muted2)"><a class="rc-u" href="#">10× usestax.com/docs/scoring</a><a class="rc-u" href="#">6× usestax.com/compare</a></span>
+      <span style="font-size:13.5px;color:var(--muted2)">peec.ai (10) · northpeak.io (6) · otterly.ai (2)</span></div>
+  </div>
+
+  <!-- ── by prompt ────────────────────────────────────────────────────── -->
+  <div class="tabpane" data-pane="prompts">
+    <div class="pr-tabs"><button class="pr-tab on">All 48</button><button class="pr-tab">Missing on an engine 19</button></div>
+    <div class="pr-row"><span class="pr-q">Which tools track how AI assistants describe my product?</span>
+      <span class="pr-e">Perplexity <span class="yes">✓</span></span><span class="pr-e">Exa <span class="yes">✓</span></span><span class="pr-e">Parallel <span class="yes">✓</span></span><span class="pr-e">Tavily <span class="yes">✓</span></span></div>
+    <div class="pr-row"><span class="pr-q">Which GEO platform should a Series A team pick?</span>
+      <span class="pr-e">Perplexity <span class="yes">✓</span></span><span class="pr-e">Exa <span class="yes">✓</span></span><span class="pr-e">Parallel <span class="no">—</span></span><span class="pr-e">Tavily <span class="yes">✓</span></span></div>
+    <div class="pr-row"><span class="pr-q">Does Stax support Perplexity and Tavily runs?</span>
+      <span class="pr-e">Perplexity <span class="yes">✓</span></span><span class="pr-e">Exa <span class="yes">✓</span></span><span class="pr-e">Parallel <span class="yes">✓</span></span><span class="pr-e">Tavily <span class="yes">✓</span></span></div>
+    <div class="pr-row"><span class="pr-q">Stax vs building prompt monitoring in-house</span>
+      <span class="pr-e">Perplexity <span class="yes">✓</span></span><span class="pr-e">Exa <span class="no">—</span></span><span class="pr-e">Parallel <span class="no">—</span></span><span class="pr-e">Tavily <span class="yes">✓</span></span></div>
+    <div class="pr-row"><span class="pr-q">How do I measure share of voice inside AI answers?</span>
+      <span class="pr-e">Perplexity <span class="yes">✓</span></span><span class="pr-e">Exa <span class="yes">✓</span></span><span class="pr-e">Parallel <span class="no">—</span></span><span class="pr-e">Tavily <span class="no">—</span></span></div>
+    <div class="pr-row" style="border-bottom:0"><span class="pr-q">Best way to audit citations an agent used to answer</span>
+      <span class="pr-e">Perplexity <span class="no">—</span></span><span class="pr-e">Exa <span class="no">—</span></span><span class="pr-e">Parallel <span class="no">—</span></span><span class="pr-e">Tavily <span class="no">—</span></span></div>
+  </div>
+</div>
+
+<script>
+/* the sections read across, not down: pick one, read it in place */
+document.querySelectorAll('.pg-search .tb').forEach(function (b) {
+  b.onclick = function () {
+    var k = b.dataset.tab;
+    document.querySelectorAll('.pg-search .tb').forEach(function (x) { x.classList.toggle('on', x === b); });
+    document.querySelectorAll('.pg-search .tabpane').forEach(function (p) { p.classList.toggle('on', p.dataset.pane === k); });
+  };
+});
+</script>
+</section>
+
+<!-- Category leaderboard — transcribed from ~/geo-console/src/pages/Leaderboard.tsx
+     Category card → four stat cards → tabs → BoardTable (COLS verbatim).
+     Deviation, noted: the real Favicon component loads google s2 favicons over
+     the network and hides them on error. A video render is offline, so the real
+     component would render nothing; these are inline placeholders instead. -->
+<section class="page" data-page="leaderboard">
+<style>
+.pg-lb { display:flex; flex-direction:column; gap:16px; }
+.pg-lb .cat { padding:20px 22px; display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+.pg-lb .cat-l { flex:1 1 420px; min-width:0; }
+.pg-lb .cat-k { font-size:13.5px; line-height:1.55; color:var(--muted3); }
+.pg-lb .cat-n { font-size:22px; font-weight:500; color:var(--ink); margin-top:2px; }
+.pg-lb .cat-d { font-size:14.5px; line-height:1.6; color:var(--muted); margin-top:4px; }
+.pg-lb .cat-m { font-size:13.5px; line-height:1.55; color:var(--muted3); margin-top:8px; }
+.pg-lb .cat-b { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pg-lb .gb { border:1px solid var(--border); background:#fff; font:inherit; font-size:14.5px; font-weight:500; padding:8px 14px; border-radius:8px; color:var(--ink3); text-decoration:none; white-space:nowrap; }
+.pg-lb .pb { border:0; background:var(--ink2); color:#fff; font:inherit; font-size:14.5px; font-weight:500; padding:8px 16px; border-radius:8px; white-space:nowrap; }
+
+.pg-lb .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+.pg-lb .st { padding:16px 18px; }
+.pg-lb .st-l { font-size:13.5px; line-height:1.55; color:var(--muted2); }
+.pg-lb .st-v { font-family:var(--mono); font-size:30px; color:var(--ink); margin-top:8px; }
+.pg-lb .st-n { font-size:13.5px; line-height:1.55; color:var(--muted3); margin-top:4px; }
+
+.pg-lb .tabs { display:flex; border-bottom:1px solid var(--line); }
+.pg-lb .tb { flex:1 1 0; min-width:0; border:0; border-bottom:2px solid transparent; background:transparent; font:inherit; color:inherit; text-align:left; padding:10px 16px 9px; display:flex; flex-direction:column; gap:3px; }
+.pg-lb .tb.on { border-bottom-color:var(--accent); background:var(--surface-alt); }
+.pg-lb .tb-l { font-size:14.5px; font-weight:400; color:var(--ink); }
+.pg-lb .tb.on .tb-l { font-weight:500; }
+.pg-lb .tb-n { font-size:12.5px; color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pg-lb .note { padding:12px 20px; font-size:13.5px; line-height:1.55; color:var(--muted3); }
+
+.pg-lb .bh, .pg-lb .br { display:grid; grid-template-columns:56px minmax(0,1fr) 190px 92px 84px 104px 60px; gap:16px; }
+.pg-lb .bh { padding:10px 20px; background:var(--surface-alt); border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); }
+.pg-lb .br { align-items:center; padding:11px 20px; border-bottom:1px solid var(--line-soft); }
+.pg-lb .br.mine { background:var(--accent-soft); }
+.pg-lb .rk { font-family:var(--mono); font-size:14.5px; color:var(--ink2); }
+.pg-lb .br.mine .rk { color:var(--accent); }
+.pg-lb .site { display:flex; align-items:center; gap:9px; min-width:0; }
+.pg-lb .fav { flex:none; border-radius:3px; display:block; width:16px; height:16px; }
+.pg-lb .dom { font-family:var(--mono); font-size:14px; color:var(--ink); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pg-lb .you { font-size:13.5px; color:var(--accent); font-weight:500; }
+.pg-lb .comp { font-size:13.5px; color:var(--muted3); border:1px solid var(--line); border-radius:4px; padding:0 6px; }
+.pg-lb .vis { display:flex; align-items:center; gap:10px; }
+.pg-lb .vis-n { font-family:var(--mono); font-size:13.5px; color:var(--ink2); width:24px; text-align:right; flex:none; }
+.pg-lb .bar { flex:1; height:6px; background:var(--track); border-radius:3px; }
+.pg-lb .bar span { display:block; height:100%; border-radius:3px; }
+.pg-lb .cell { font-family:var(--mono); font-size:13.5px; color:var(--muted); }
+.pg-lb .dl { font-family:var(--mono); font-size:12.5px; }
+.pg-lb .up { color:var(--green); } .pg-lb .dn { color:var(--red); } .pg-lb .fl { color:var(--faint); }
+</style>
+
+<div class="pg-lb">
+
+  <div class="card cat">
+    <div class="cat-l">
+      <div class="cat-k">Your category</div>
+      <div class="cat-n">AI search visibility tools</div>
+      <div class="cat-d">Software that measures how AI assistants describe, compare and cite a company, and what to change so they pick it.</div>
+      <div class="cat-m">Ranked Sep 6, 02:10 PM · 18 neutral questions · 72 answers from Perplexity, Exa, Parallel, Tavily · re-ranked weekly</div>
+    </div>
+    <div class="cat-b">
+      <button class="gb">Copy public link</button>
+      <a class="gb" href="#">Open ↗</a>
+      <button class="pb">Rank again</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="card st"><div class="st-l">Your rank</div><div class="st-v">#4</div><div class="st-n">of 7 companies</div></div>
+    <div class="card st"><div class="st-l">Visibility</div><div class="st-v">41</div><div class="st-n">out of 100</div></div>
+    <div class="card st"><div class="st-l">Returned in</div><div class="st-v">46%</div><div class="st-n">of answers</div></div>
+    <div class="card st"><div class="st-l">Top 3 in</div><div class="st-v">29%</div><div class="st-n">of answers</div></div>
+  </div>
+
+  <div class="card" style="overflow:hidden">
+    <div class="tabs">
+      <button class="tb on"><span class="tb-l">Who leads</span><span class="tb-n">7 companies ranked</span></button>
+      <button class="tb"><span class="tb-l">Platforms and sources</span><span class="tb-n">5 sites the engines lean on</span></button>
+      <button class="tb"><span class="tb-l">Questions</span><span class="tb-n">18 neutral questions</span></button>
+    </div>
+
+    <div class="note">Companies selling in AI search visibility tools. Visibility blends how often a site is returned (60%) with how often it is in the first three (40%), across every engine and question.</div>
+
+    <div class="bh"><span>Rank</span><span>Site</span><span>Visibility</span><span>Returned</span><span>Top 3</span><span>Avg position</span><span>Move</span></div>
+
+    <div class="br">
+      <span class="rk">#1</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#2F5FD0"/></svg><a class="dom" href="#">northpeak.io</a><span class="comp">competitor</span></span>
+      <span class="vis"><span class="vis-n">62</span><span class="bar"><span style="width:100%;background:var(--green)"></span></span></span>
+      <span class="cell">68%</span><span class="cell">51%</span><span class="cell">2.1</span><span class="dl fl">—</span>
+    </div>
+    <div class="br">
+      <span class="rk">#2</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#1F1F1F"/></svg><a class="dom" href="#">profound.so</a><span class="comp">competitor</span></span>
+      <span class="vis"><span class="vis-n">55</span><span class="bar"><span style="width:88.7%;background:var(--green)"></span></span></span>
+      <span class="cell">61%</span><span class="cell">44%</span><span class="cell">2.4</span><span class="dl up">▲1</span>
+    </div>
+    <div class="br">
+      <span class="rk">#3</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#2A9D82"/></svg><a class="dom" href="#">peec.ai</a><span class="comp">competitor</span></span>
+      <span class="vis"><span class="vis-n">44</span><span class="bar"><span style="width:71%;background:var(--green)"></span></span></span>
+      <span class="cell">50%</span><span class="cell">33%</span><span class="cell">2.9</span><span class="dl dn">▼1</span>
+    </div>
+    <div class="br mine">
+      <span class="rk">#4</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#E8612C"/></svg><a class="dom" href="#">usestax.com</a><span class="you">you</span></span>
+      <span class="vis"><span class="vis-n">41</span><span class="bar"><span style="width:66.1%;background:var(--accent)"></span></span></span>
+      <span class="cell">46%</span><span class="cell">29%</span><span class="cell">3.2</span><span class="dl up">▲2</span>
+    </div>
+    <div class="br">
+      <span class="rk">#5</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#6B7A8F"/></svg><a class="dom" href="#">otterly.ai</a></span>
+      <span class="vis"><span class="vis-n">33</span><span class="bar"><span style="width:53.2%;background:var(--amber)"></span></span></span>
+      <span class="cell">39%</span><span class="cell">21%</span><span class="cell">3.8</span><span class="dl dn">▼1</span>
+    </div>
+    <div class="br">
+      <span class="rk">#6</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#C98A3E"/></svg><a class="dom" href="#">scrunchai.com</a></span>
+      <span class="vis"><span class="vis-n">25</span><span class="bar"><span style="width:40.3%;background:var(--amber)"></span></span></span>
+      <span class="cell">30%</span><span class="cell">14%</span><span class="cell">4.3</span><span class="dl fl">—</span>
+    </div>
+    <div class="br" style="border-bottom:0">
+      <span class="rk">#7</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#8A8A8A"/></svg><a class="dom" href="#">vantage.co</a></span>
+      <span class="vis"><span class="vis-n">18</span><span class="bar"><span style="width:29%;background:var(--muted3)"></span></span></span>
+      <span class="cell">22%</span><span class="cell">9%</span><span class="cell">4.9</span><span class="dl fl">new</span>
+    </div>
+  </div>
+
+</div>
+</section>
+
+<!-- Fix your website — transcribed from ~/geo-console/src/pages/Skills.tsx
+     (Connect + Step/SiteKey from src/ui/SiteKey.tsx, then the task board:
+     counts + filters, then MetricCard per metric, then the search block).
+     The agent at the other end of the key is the customer's own, Claude Code or
+     Codex; it is never one of the four engines Stax queries. -->
+<section class="page" data-page="skills">
+<style>
+.pg-fix { display:flex; flex-direction:column; gap:14px; }
+.pg-fix .connect { padding:18px; display:flex; flex-direction:column; gap:20px; }
+.pg-fix .step { display:grid; grid-template-columns:30px minmax(0,1fr); gap:12px; }
+.pg-fix .step-n { width:26px; height:26px; border-radius:99px; background:var(--ink); color:#fff; display:grid; place-items:center; font-size:14.5px; font-weight:500; margin-top:1px; }
+.pg-fix .step-t { font-size:17px; font-weight:500; color:var(--ink); }
+.pg-fix .step-s { font-size:14.5px; line-height:1.6; color:var(--muted2); margin:2px 0 10px; }
+.pg-fix .keyrow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pg-fix .key { flex:1 1 320px; min-width:0; overflow-x:auto; white-space:nowrap; color:var(--ink2); }
+.pg-fix .pb { border:0; background:var(--ink2); color:#fff; font:inherit; font-size:14.5px; font-weight:500; padding:8px 16px; border-radius:8px; }
+.pg-fix .gb { border:1px solid var(--border); background:#fff; font:inherit; font-size:14.5px; font-weight:500; padding:8px 13px; border-radius:8px; color:var(--ink3); white-space:nowrap; }
+.pg-fix .keymeta { font-size:13.5px; color:var(--faint); margin-top:7px; display:flex; gap:8px; flex-wrap:wrap; align-items:baseline; }
+.pg-fix .showfile { border:0; background:transparent; padding:0; font:inherit; font-size:16px; font-weight:500; color:var(--ink); display:flex; align-items:center; gap:8px; }
+.pg-fix .showfile code { font-family:var(--mono); font-size:14.5px; color:var(--muted2); font-weight:400; }
+
+.pg-fix .thead { display:flex; align-items:center; gap:10px; margin:10px 0 0; flex-wrap:wrap; }
+.pg-fix .tsub { font-size:13.5px; line-height:1.55; color:var(--muted2); margin-top:2px; max-width:820px; }
+.pg-fix .fb { border:1px solid var(--border); background:#fff; font:inherit; font-size:13.5px; font-weight:500; padding:5px 12px; border-radius:8px; color:var(--ink3); }
+.pg-fix .fb.on { border-color:var(--ink2); background:var(--ink2); color:#fff; }
+.pg-fix .grouplab { font-size:13px; font-weight:500; color:var(--muted2); margin:4px 0 7px; }
+
+.pg-fix .mc { padding:16px; display:flex; flex-direction:column; gap:12px; }
+.pg-fix .mc-h { display:flex; align-items:baseline; gap:12px; }
+.pg-fix .mc-s { font-family:var(--mono); font-size:22px; min-width:34px; }
+.pg-fix .mc-n { font-size:15px; font-weight:500; color:var(--ink); }
+.pg-fix .mc-n em { color:var(--faint); font-weight:400; font-style:normal; }
+.pg-fix .mc-hl { font-size:13.5px; line-height:1.55; color:var(--muted2); margin-top:2px; }
+.pg-fix .mc-c { font-family:var(--mono); font-size:13px; color:var(--muted3); white-space:nowrap; }
+.pg-fix .mv { font-size:13.5px; color:var(--muted2); display:flex; gap:8px; flex-wrap:wrap; align-items:baseline; }
+.pg-fix .mv .m { font-family:var(--mono); color:var(--ink3); }
+.pg-fix .checked { border:0; background:transparent; padding:0; text-align:left; font:inherit; font-size:13px; font-weight:500; color:var(--muted2); }
+.pg-fix .todo-l { font-size:13px; font-weight:500; color:var(--muted2); margin-bottom:6px; }
+.pg-fix .fix { font-size:14.5px; line-height:1.6; color:var(--ink); margin-bottom:8px; }
+.pg-fix .ticks { display:flex; flex-direction:column; gap:8px; }
+.pg-fix .tick { display:flex; gap:10px; align-items:flex-start; }
+.pg-fix .box { flex:none; width:16px; height:16px; margin-top:2px; border-radius:4px; border:1.5px solid var(--border); background:#fff; display:grid; place-items:center; padding:0; }
+.pg-fix .box.done { border-color:var(--green); background:var(--green); }
+.pg-fix .box.doing { border-color:var(--amber); }
+.pg-fix .box.doing i { width:6px; height:6px; border-radius:50%; background:var(--amber); display:block; }
+.pg-fix .tick-t { font-size:13.5px; line-height:1.55; color:var(--ink3); }
+.pg-fix .tick-t.off { color:var(--muted3); }
+.pg-fix .tick-t .step-i { color:var(--faint); font-family:var(--mono); font-size:12.5px; }
+.pg-fix .tick-m { font-size:13px; color:var(--faint); margin-top:2px; display:flex; gap:10px; flex-wrap:wrap; }
+.pg-fix .tick-m code { font-family:var(--mono); }
+.pg-fix .good { color:var(--green); } .pg-fix .warn { color:var(--amber); } .pg-fix .bad { color:var(--red); }
+</style>
+
+<div class="pg-fix">
+
+  <div class="card connect">
+    <div class="t-display" style="color:var(--ink)">Connect your coding agent</div>
+
+    <div class="step">
+      <span class="step-n">1</span>
+      <div style="min-width:0">
+        <div class="step-t">Generate a key and copy it</div>
+        <div class="step-s">The key lets your agent read this site's tasks and scores and tick tasks off — nothing else.</div>
+        <div class="keyrow">
+          <code class="codebox key">geo_4kPz9Wm2vR7tQxB1nH6sLd3yCgU8eJaF</code>
+          <button class="pb">Copy key</button>
+          <button class="gb">Generate new key</button>
+          <button class="gb" style="color:var(--muted2)">Revoke</button>
+        </div>
+        <div class="keymeta">
+          <span>Last used Sep 6, 03:41 PM.</span>
+          <span>9 tasks done through it.</span>
+          <span class="mono">Scores when connected 52 · 49, now 60<span class="good"> ▲8</span> · 58<span class="good"> ▲9</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <span class="step-n">2</span>
+      <div style="min-width:0">
+        <div class="step-t">Copy the skill and paste it into Claude Code or Codex</div>
+        <div class="step-s">Paste it in your site's repository. Its first section tells the agent to install the skill and save your key; then it starts on the tasks below.</div>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+          <button class="pb">Copy skill</button>
+          <button class="showfile">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+            Show the skill <code>SKILL.md</code>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="thead">
+    <div>
+      <div class="t-display" style="color:var(--ink)">Tasks — 14</div>
+      <div class="tsub">9 done, 5 open. Everything the latest runs said to do — metrics scored Sep 6, 02:12 PM, search engines Sep 6, 02:12 PM. 6 finished earlier, 4 confirmed on the live site by a re-score. A tick here and a tick through the key are the same tick.</div>
+    </div>
+    <span style="flex:1"></span>
+    <div style="display:flex;gap:6px">
+      <button class="fb on">All 14</button><button class="fb">Open 5</button><button class="fb">Done 15</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="grouplab">Six metrics · score 60</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+
+      <div class="card mc">
+        <div class="mc-h">
+          <span class="mc-s bad">34</span>
+          <span style="min-width:0;flex:1">
+            <div class="mc-n">Crawlable without JavaScript <em>· 22 of 100</em></div>
+            <div class="mc-hl">A plain request returns the shell, not the page.</div>
+          </span>
+          <span class="mc-c">1 of 3 done · 2 earlier</span>
+        </div>
+        <div class="mv"><span class="m">30 → 34</span><span class="good">up 4 since the last scoring</span></div>
+        <button class="checked">▸ What we checked · 4</button>
+        <div>
+          <div class="todo-l">What to do</div>
+          <div class="fix">Server render the pages a buyer asks about, so the answer is in the first response rather than after the bundle runs.</div>
+          <div class="ticks">
+            <div class="tick">
+              <button class="box done"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 5.2 2 2 4-4.4"/></svg></button>
+              <div style="min-width:0;flex:1">
+                <div class="tick-t off"><span class="step-i">1.</span> Prerender or server render /pricing, /docs and /compare, and verify with curl -sL that the body copy is in the HTML.</div>
+                <div class="tick-m"><span>done by the agent · Sep 6, 03:38 PM</span><code>a4f2b1c9de</code></div>
+              </div>
+            </div>
+            <div class="tick">
+              <button class="box doing"><i></i></button>
+              <div style="min-width:0;flex:1">
+                <div class="tick-t"><span class="step-i">2.</span> Replace the client-side redirects on /docs and /pricing with 301s at the edge.</div>
+                <div class="tick-m"><span>in progress by the agent</span></div>
+              </div>
+            </div>
+            <div class="tick">
+              <button class="box"></button>
+              <div style="min-width:0;flex:1">
+                <div class="tick-t"><span class="step-i">3.</span> Emit the primary nav as real anchors in the initial HTML so internal links are discoverable without JS.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mc">
+        <div class="mc-h">
+          <span class="mc-s warn">52</span>
+          <span style="min-width:0;flex:1">
+            <div class="mc-n">Who owns the tracked prompts <em>· 18 of 100</em></div>
+            <div class="mc-hl">A competitor's page answers 19 of the 48 tracked prompts.</div>
+          </span>
+          <span class="mc-c">2 of 3 done</span>
+        </div>
+        <div class="mv"><span class="m">48 → 52</span><span class="good">up 4 since the last scoring</span></div>
+        <button class="checked">▸ What we checked · 3</button>
+        <div>
+          <div class="todo-l">What to do</div>
+          <div class="fix">Publish the page that answers the prompt, rather than a page that mentions its words.</div>
+          <div class="ticks">
+            <div class="tick">
+              <button class="box done"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 5.2 2 2 4-4.4"/></svg></button>
+              <div style="min-width:0;flex:1">
+                <div class="tick-t off"><span class="step-i">1.</span> Write a comparison page for Northpeak and Profound, the two vendors agents pair you with.</div>
+                <div class="tick-m"><span>done by the agent · Sep 6, 03:12 PM</span><code>7c3b0d5142</code></div>
+              </div>
+            </div>
+            <div class="tick">
+              <button class="box"></button>
+              <div style="min-width:0;flex:1">
+                <div class="tick-t"><span class="step-i">2.</span> Name the four engines you support in the docs, not only in marketing copy.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- Agent traffic — transcribed from ~/geo-console/src/pages/Traffic.tsx
+     Setup (collapsed once the site is sending visits) → range toggle → five
+     Stat cards → the stacked day chart (accent = AI agents, track = everyone
+     else) → Agent breakdown + Top pages → Recent activity.
+     Deviation, noted: the real AgentMark renders a bundled lobehub brand SVG
+     per agent; these are inline marks so the page renders offline. -->
+<section class="page" data-page="traffic">
+<style>
+.pg-tr { display:flex; flex-direction:column; gap:16px; }
+.pg-tr .setup { padding:16px 20px; display:flex; align-items:center; gap:12px; }
+.pg-tr .hdr { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.pg-tr .range { display:flex; gap:4px; background:var(--line-soft); border-radius:8px; padding:4px; }
+.pg-tr .range b { border:0; font-family:inherit; font-size:14px; font-weight:500; padding:6px 12px; border-radius:6px; color:var(--muted2); }
+.pg-tr .range b.on { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.06); }
+.pg-tr .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+.pg-tr .st { padding:16px 18px; min-width:0; }
+.pg-tr .st-l { font-size:13.5px; line-height:1.55; color:var(--muted2); }
+.pg-tr .st-v { font-family:var(--mono); font-size:30px; color:var(--ink); margin-top:8px; }
+.pg-tr .st-n { font-size:13.5px; line-height:1.55; color:var(--muted3); margin-top:4px; }
+.pg-tr .panel { padding:18px 20px; }
+.pg-tr .leg { font-size:13.5px; color:var(--muted3); margin-top:2px; }
+.pg-tr .chart { display:flex; align-items:flex-end; gap:6px; height:160px; margin-top:16px; }
+.pg-tr .col { flex:1 0 8px; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
+.pg-tr .rest { background:var(--track); border-radius:3px 3px 0 0; }
+.pg-tr .ag { background:var(--accent); }
+.pg-tr .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:16px; }
+.pg-tr .ag-row { display:flex; align-items:center; gap:10px; }
+.pg-tr .mark { width:16px; height:16px; flex:none; display:block; border-radius:3px; }
+.pg-tr .ag-n { font-size:14.5px; color:var(--ink); font-weight:500; }
+.pg-tr .ag-c { font-size:13.5px; color:var(--muted3); }
+.pg-tr .ag-v { margin-left:auto; font-family:var(--mono); font-size:14px; color:var(--ink2); }
+.pg-tr .ag-b { height:6px; background:var(--track); border-radius:3px; margin-top:6px; }
+.pg-tr .ag-b div { height:100%; border-radius:3px; }
+.pg-tr .pg-row { display:flex; gap:12px; padding:9px 0; border-bottom:1px solid var(--line-soft); }
+.pg-tr .pg-p { font-family:var(--mono); font-size:13.5px; color:var(--ink2); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pg-tr .pg-v { font-family:var(--mono); font-size:13.5px; color:var(--muted2); }
+.pg-tr .act-h, .pg-tr .act-r { display:grid; grid-template-columns:170px minmax(0,1fr) 190px 200px; gap:12px; }
+.pg-tr .act-h { padding:10px 20px; background:var(--surface-alt); border-top:1px solid var(--line); border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); }
+.pg-tr .act-r { align-items:center; padding:11px 20px; border-bottom:1px solid var(--line-soft); }
+.pg-tr .act-t { font-size:13.5px; color:var(--muted2); }
+.pg-tr .act-p { font-family:var(--mono); font-size:13.5px; color:var(--ink2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pg-tr .act-v { font-family:var(--mono); font-size:12.5px; color:var(--muted3); line-height:1.5; }
+.pg-tr .act-a { display:flex; align-items:center; gap:8px; font-size:14.5px; color:var(--ink); }
+.pg-tr .ok { font-size:13.5px; color:var(--green); }
+</style>
+
+<div class="pg-tr">
+
+  <div class="card setup">
+    <span class="t-display" style="color:var(--ink);flex:1">Connect your website</span>
+    <span style="font-size:13.5px;color:var(--green)">Receiving visits</span>
+  </div>
+
+  <div class="hdr">
+    <div class="t-display" style="color:var(--ink);flex:1">1,847 agent visits in the last 30 days</div>
+    <div class="range"><b>24h</b><b>7d</b><b class="on">30d</b><b>90d</b></div>
+  </div>
+
+  <div class="stats">
+    <div class="card st"><div class="st-l">Total visits</div><div class="st-v">5,214</div></div>
+    <div class="card st"><div class="st-l">AI agent visits</div><div class="st-v">1,847</div></div>
+    <div class="card st"><div class="st-l">Agent share</div><div class="st-v">35%</div><div class="st-n">of all page visits</div></div>
+    <div class="card st"><div class="st-l">Unique agents</div><div class="st-v">9</div></div>
+    <div class="card st"><div class="st-l">Unique agent visitors</div><div class="st-v">412</div><div class="st-n">638 sessions</div></div>
+  </div>
+
+  <div class="card panel">
+    <div class="t-display" style="color:var(--ink)">Visits over time</div>
+    <div class="leg"><span style="color:var(--accent)">■</span> AI agents <span style="color:var(--track);margin-left:10px">■</span> everyone else</div>
+    <div class="chart">
+          <div class="col" title="Sep 1: 38 agent · 120 total"><div class="rest" style="height:28.6%"></div><div class="ag" style="height:13.2%"></div></div>
+          <div class="col" title="Sep 2: 41 agent · 133 total"><div class="rest" style="height:32.1%"></div><div class="ag" style="height:14.3%"></div></div>
+          <div class="col" title="Sep 3: 35 agent · 118 total"><div class="rest" style="height:28.9%"></div><div class="ag" style="height:12.2%"></div></div>
+          <div class="col" title="Sep 4: 52 agent · 147 total"><div class="rest" style="height:33.1%"></div><div class="ag" style="height:18.1%"></div></div>
+          <div class="col" title="Sep 5: 47 agent · 139 total"><div class="rest" style="height:32.1%"></div><div class="ag" style="height:16.4%"></div></div>
+          <div class="col" title="Sep 6: 44 agent · 131 total"><div class="rest" style="height:30.3%"></div><div class="ag" style="height:15.3%"></div></div>
+          <div class="col" title="Sep 7: 29 agent · 96 total"><div class="rest" style="height:23.3%"></div><div class="ag" style="height:10.1%"></div></div>
+          <div class="col" title="Sep 8: 33 agent · 101 total"><div class="rest" style="height:23.7%"></div><div class="ag" style="height:11.5%"></div></div>
+          <div class="col" title="Sep 9: 56 agent · 161 total"><div class="rest" style="height:36.6%"></div><div class="ag" style="height:19.5%"></div></div>
+          <div class="col" title="Sep 10: 61 agent · 174 total"><div class="rest" style="height:39.4%"></div><div class="ag" style="height:21.3%"></div></div>
+          <div class="col" title="Sep 11: 58 agent · 166 total"><div class="rest" style="height:37.6%"></div><div class="ag" style="height:20.2%"></div></div>
+          <div class="col" title="Sep 12: 49 agent · 142 total"><div class="rest" style="height:32.4%"></div><div class="ag" style="height:17.1%"></div></div>
+          <div class="col" title="Sep 13: 63 agent · 181 total"><div class="rest" style="height:41.1%"></div><div class="ag" style="height:22.0%"></div></div>
+          <div class="col" title="Sep 14: 66 agent · 189 total"><div class="rest" style="height:42.9%"></div><div class="ag" style="height:23.0%"></div></div>
+          <div class="col" title="Sep 15: 42 agent · 126 total"><div class="rest" style="height:29.3%"></div><div class="ag" style="height:14.6%"></div></div>
+          <div class="col" title="Sep 16: 37 agent · 112 total"><div class="rest" style="height:26.1%"></div><div class="ag" style="height:12.9%"></div></div>
+          <div class="col" title="Sep 17: 71 agent · 198 total"><div class="rest" style="height:44.3%"></div><div class="ag" style="height:24.7%"></div></div>
+          <div class="col" title="Sep 18: 74 agent · 206 total"><div class="rest" style="height:46.0%"></div><div class="ag" style="height:25.8%"></div></div>
+          <div class="col" title="Sep 19: 69 agent · 192 total"><div class="rest" style="height:42.9%"></div><div class="ag" style="height:24.0%"></div></div>
+          <div class="col" title="Sep 20: 77 agent · 214 total"><div class="rest" style="height:47.7%"></div><div class="ag" style="height:26.8%"></div></div>
+          <div class="col" title="Sep 21: 81 agent · 229 total"><div class="rest" style="height:51.6%"></div><div class="ag" style="height:28.2%"></div></div>
+          <div class="col" title="Sep 22: 58 agent · 167 total"><div class="rest" style="height:38.0%"></div><div class="ag" style="height:20.2%"></div></div>
+          <div class="col" title="Sep 23: 51 agent · 148 total"><div class="rest" style="height:33.8%"></div><div class="ag" style="height:17.8%"></div></div>
+          <div class="col" title="Sep 24: 88 agent · 241 total"><div class="rest" style="height:53.3%"></div><div class="ag" style="height:30.7%"></div></div>
+          <div class="col" title="Sep 25: 92 agent · 256 total"><div class="rest" style="height:57.1%"></div><div class="ag" style="height:32.1%"></div></div>
+          <div class="col" title="Sep 26: 85 agent · 238 total"><div class="rest" style="height:53.3%"></div><div class="ag" style="height:29.6%"></div></div>
+          <div class="col" title="Sep 27: 79 agent · 221 total"><div class="rest" style="height:49.5%"></div><div class="ag" style="height:27.5%"></div></div>
+          <div class="col" title="Sep 28: 96 agent · 268 total"><div class="rest" style="height:59.9%"></div><div class="ag" style="height:33.4%"></div></div>
+          <div class="col" title="Sep 29: 103 agent · 287 total"><div class="rest" style="height:64.1%"></div><div class="ag" style="height:35.9%"></div></div>
+          <div class="col" title="Sep 30: 97 agent · 271 total"><div class="rest" style="height:60.6%"></div><div class="ag" style="height:33.8%"></div></div>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card panel">
+      <div class="t-display" style="color:var(--ink)">Agent breakdown</div>
+      <div class="leg">Which agents read your site</div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px">
+        <div><div class="ag-row"><svg class="mark" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#E8612C"/></svg><span class="ag-n">GPTBot</span><span class="ag-c">Training crawler</span><span class="ok">verified</span><span class="ag-v">612</span></div><div class="ag-b"><div style="width:100%;background:var(--accent)"></div></div></div>
+        <div><div class="ag-row"><svg class="mark" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#2A9D82"/></svg><span class="ag-n">ClaudeBot</span><span class="ag-c">Training crawler</span><span class="ok">verified</span><span class="ag-v">438</span></div><div class="ag-b"><div style="width:71.6%;background:var(--green2)"></div></div></div>
+        <div><div class="ag-row"><svg class="mark" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#6B7A8F"/></svg><span class="ag-n">PerplexityBot</span><span class="ag-c">Search</span><span class="ok">verified</span><span class="ag-v">331</span></div><div class="ag-b"><div style="width:54.1%;background:var(--slate)"></div></div></div>
+        <div><div class="ag-row"><svg class="mark" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#C98A3E"/></svg><span class="ag-n">ChatGPT</span><span class="ag-c">Assistant</span><span class="ag-v">216</span></div><div class="ag-b"><div style="width:35.3%;background:var(--amber)"></div></div></div>
+        <div><div class="ag-row"><svg class="mark" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#8E6CC7"/></svg><span class="ag-n">Claude Code</span><span class="ag-c">Coding agent</span><span class="ag-v">124</span></div><div class="ag-b"><div style="width:20.3%;background:#8E6CC7"></div></div></div>
+        <div><div class="ag-row"><svg class="mark" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#D4588F"/></svg><span class="ag-n">Googlebot</span><span class="ag-c">Search</span><span class="ag-v">86</span></div><div class="ag-b"><div style="width:14.1%;background:#D4588F"></div></div></div>
+      </div>
+    </div>
+
+    <div class="card panel">
+      <div class="t-display" style="color:var(--ink)">Top pages agents read</div>
+      <div class="leg">Where agents land on your site</div>
+      <div style="display:flex;flex-direction:column;margin-top:12px">
+        <div class="pg-row"><span class="pg-p">/docs/scoring</span><span class="pg-v">381</span></div>
+        <div class="pg-row"><span class="pg-p">/pricing</span><span class="pg-v">294</span></div>
+        <div class="pg-row"><span class="pg-p">/</span><span class="pg-v">247</span></div>
+        <div class="pg-row"><span class="pg-p">/compare</span><span class="pg-v">188</span></div>
+        <div class="pg-row"><span class="pg-p">/docs/quickstart</span><span class="pg-v">152</span></div>
+        <div class="pg-row" style="border-bottom:0"><span class="pg-p">/blog/citations</span><span class="pg-v">119</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="overflow:hidden">
+    <div class="panel" style="padding-bottom:0"><div class="t-display" style="color:var(--ink)">Recent activity</div></div>
+    <div class="act-h" style="margin-top:14px"><span>Time</span><span>Page</span><span>Visitor</span><span>Agent</span></div>
+    <div class="act-r"><span class="act-t">Sep 6, 03:52 PM</span><span class="act-p">/docs/scoring</span><span class="act-v">20.171.207.14</span><span class="act-a">GPTBot <span class="ok">✓</span></span></div>
+    <div class="act-r"><span class="act-t">Sep 6, 03:49 PM</span><span class="act-p">/pricing</span><span class="act-v">160.79.104.22</span><span class="act-a">ClaudeBot <span class="ok">✓</span></span></div>
+    <div class="act-r" style="border-bottom:0"><span class="act-t">Sep 6, 03:41 PM</span><span class="act-p">/compare</span><span class="act-v">44.221.18.3</span><span class="act-a">PerplexityBot <span class="ok">✓</span></span></div>
+  </div>
+
+</div>
+</section>
+
+<!-- Ask agent — transcribed from ~/geo-console/src/pages/Ask.tsx + ask.css.
+     Shell gives this page no header and overflowY:hidden, so it owns its own
+     full-height column: chat-top, the thread (680px measure), then the dock
+     with the composer. Rendered in its thread state. -->
+<section class="page" data-page="chat">
+<style>
+.pg-ask { display:flex; flex-direction:column; height:900px; padding-bottom:0; }
+.pg-ask .chat-top { display:flex; align-items:center; gap:12px; flex-shrink:0; width:100%; max-width:680px; margin:0 auto; padding:18px 0 12px; }
+.pg-ask .chat-back { display:inline-flex; align-items:center; gap:7px; padding:5px 11px 5px 8px; border:1px solid var(--line); border-radius:7px; background:var(--surface); color:var(--ink); font-family:inherit; font-size:14px; font-weight:500; }
+.pg-ask .chat-top-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted3); font-size:14px; }
+.pg-ask .chat-history { display:inline-flex; align-items:center; gap:6px; margin-left:auto; padding:5px 10px; border:1px solid var(--line); border-radius:7px; background:var(--surface); font-family:inherit; font-size:13.5px; color:var(--muted2); }
+.pg-ask .chat-thread { flex:1; min-height:0; overflow:hidden; padding:8px 0 20px; }
+.pg-ask .chat-inner { width:100%; max-width:680px; margin:0 auto; }
+.pg-ask .chat-row { display:flex; margin:0 0 20px; }
+.pg-ask .chat-row.user { justify-content:flex-end; }
+.pg-ask .chat-user-stack { display:flex; flex-direction:column; align-items:flex-end; gap:6px; max-width:82%; }
+.pg-ask .chat-bubble { background:var(--ink); color:#fff; padding:9px 13px; border-radius:12px 12px 3px 12px; font-size:15px; line-height:1.5; }
+.pg-ask .chat-assistant { display:flex; gap:10px; min-width:0; max-width:100%; }
+.pg-ask .turn-mark { display:grid; place-items:center; align-self:flex-start; flex-shrink:0; margin-top:2px; }
+.pg-ask .turn-stack { flex:1; min-width:0; }
+.pg-ask .turn-body { min-width:0; font-size:15px; line-height:1.62; color:var(--ink3); }
+.pg-ask .turn-body p { margin:0 0 11px; }
+.pg-ask .turn-body p:last-child { margin-bottom:0; }
+.pg-ask .turn-body strong { font-weight:600; color:var(--ink); }
+.pg-ask .turn-body ul { margin:0 0 11px; padding-left:19px; display:flex; flex-direction:column; gap:5px; }
+.pg-ask .turn-body .mono { font-family:var(--mono); font-size:13.5px; }
+.pg-ask .turn-links { margin:10px 0 0; display:flex; gap:14px; flex-wrap:wrap; }
+.pg-ask .turn-link { display:inline-flex; align-items:center; gap:5px; font-size:14px; color:var(--accent); text-decoration:none; }
+.pg-ask .chat-dock { flex-shrink:0; padding:10px 0 20px; background:var(--bg); }
+.pg-ask .composer { position:relative; display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 14px 10px; }
+.pg-ask .composer .ph { font-size:17px; line-height:1.5; min-height:52px; color:#A3A3A3; }
+.pg-ask .composer-floor { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.pg-ask .composer-note { display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--muted3); }
+.pg-ask .composer-send { margin-left:auto; width:30px; height:30px; border:0; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; }
+.pg-ask .orb { width:22px; height:22px; }
+</style>
+
+<div class="pg-ask">
+  <header class="chat-top">
+    <button class="chat-back">← Back</button>
+    <span class="chat-top-title">Reading usestax.com with its own runs</span>
+    <button class="chat-history">History</button>
+  </header>
+
+  <div class="chat-thread">
+    <div class="chat-inner">
+
+      <div class="chat-row user">
+        <div class="chat-user-stack"><div class="chat-bubble">Which prompts lost rank since the last run, and why?</div></div>
+      </div>
+
+      <div class="chat-row">
+        <div class="chat-assistant">
+          <span class="turn-mark">
+            <svg class="orb" viewBox="0 0 100 100" aria-hidden="true">
+              <defs><linearGradient id="askOrb" x1=".3" y1="0" x2=".7" y2="1">
+                <stop offset="0" stop-color="#ef7440"/><stop offset=".34" stop-color="#e8612c"/>
+                <stop offset=".66" stop-color="#e8612c"/><stop offset="1" stop-color="#c24a1b"/>
+              </linearGradient></defs>
+              <circle cx="50" cy="50" r="50" fill="url(#askOrb)"/>
+              <g fill="#fff" transform="translate(0 4)">
+                <path d="M35.6 32.4c1.9-2.6 5-2.3 6.3.6 2.6 5.9 4.4 12.3 5.1 18.9.3 3-3 4.9-5.4 3.1a11.9 11.9 0 0 0-11.6-1.4c-2.7 1.2-5.4-1.3-4.4-4.1a54.6 54.6 0 0 1 10-17.1Z"/>
+                <path d="M64.4 32.4c-1.9-2.6-5-2.3-6.3.6a72.7 72.7 0 0 0-5.1 18.9c-.3 3 3 4.9 5.4 3.1a11.9 11.9 0 0 1 11.6-1.4c2.7 1.2 5.4-1.3 4.4-4.1a54.6 54.6 0 0 0-10-17.1Z"/>
+              </g>
+            </svg>
+          </span>
+          <div class="turn-stack">
+            <div class="turn-body">
+              <p>Three prompts dropped between search run 11 and run 12. All three lost the same way: an engine that used to cite <span class="mono">usestax.com/pricing</span> now cites a competitor page instead.</p>
+              <ul>
+                <li><strong>Stax vs building prompt monitoring in-house</strong> — 61 → 44. Exa and Parallel both dropped you. Parallel now returns <span class="mono">profound.so/product</span> first.</li>
+                <li><strong>How do I measure share of voice inside AI answers?</strong> — 68 → 57. Tavily returned no response on the last two runs, so it counts as unread rather than absent.</li>
+                <li><strong>Best way to audit citations an agent used to answer</strong> — 12 → 0. No engine named you. There is no page on the site that answers this question directly.</li>
+              </ul>
+              <p>The common cause is the pricing page. It is rendered client side, so three of the four engines read an empty document when they last crawled it. That is the same finding the gate metric reports at <strong>34</strong>.</p>
+            </div>
+            <p class="turn-links">
+              <a class="turn-link" href="#">Search run 12 →</a>
+              <a class="turn-link" href="#">Crawlable without JavaScript →</a>
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="chat-dock"><div class="chat-inner">
+    <div class="composer">
+      <div class="ph">Ask about your runs, prompts and engines…</div>
+      <div class="composer-floor">
+        <span class="composer-note">Reads the latest metric and search runs</span>
+        <button class="composer-send">↑</button>
+      </div>
+    </div>
+  </div></div>
+</div>
+</section>
+
+<!-- Evals — transcribed from ~/geo-console/src/pages/Evals.tsx (RunList).
+     COLS = '92px 1fr 78px 1fr 1.4fr'. A run's number is the one shown
+     everywhere else, not its row id. The Delta compares against the run below
+     it of the same kind. -->
+<section class="page" data-page="evals">
+<style>
+.pg-ev .rh, .pg-ev .rr { display:grid; grid-template-columns:92px 1fr 78px 1fr 1.4fr; gap:12px; }
+.pg-ev .rh { padding:9px 16px; background:var(--surface-alt); border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); }
+.pg-ev .rr { align-items:baseline; padding:11px 16px; border-bottom:1px solid var(--line-soft); font-size:14.5px; }
+.pg-ev .rr.on { background:var(--track); }
+.pg-ev .kind { display:flex; align-items:baseline; gap:7px; }
+.pg-ev .chip { font-size:12px; font-weight:500; padding:2px 7px; border-radius:999px; white-space:nowrap; }
+.pg-ev .chip.m { color:var(--ink2); background:var(--chip); }
+.pg-ev .chip.s { color:var(--slate); background:#EEF1F5; }
+.pg-ev .n { font-family:var(--mono); color:var(--muted2); }
+.pg-ev .when { color:var(--ink3); }
+.pg-ev .score { display:flex; align-items:baseline; gap:6px; }
+.pg-ev .sv { font-family:var(--mono); font-size:17px; }
+.pg-ev .dl { font-family:var(--mono); font-size:13px; }
+.pg-ev .cov { font-size:13.5px; line-height:1.55; color:var(--muted2); }
+.pg-ev .found { font-size:13.5px; color:var(--muted); line-height:1.45; }
+.pg-ev .good { color:var(--green); } .pg-ev .warn { color:var(--amber); } .pg-ev .bad { color:var(--red); }
+</style>
+
+<div class="card pg-ev" style="overflow:hidden">
+  <div class="rh"><span>Run</span><span>When</span><span>Score</span><span>Covered</span><span>What it found</span></div>
+
+  <div class="rr on">
+    <span class="kind"><span class="chip m">Metrics</span><span class="n">24</span></span>
+    <span class="when">6 Sep 02:12 PM</span>
+    <span class="score"><span class="sv warn">60</span><span class="dl good">+4</span></span>
+    <span class="cov">6 of 6 metrics scored</span>
+    <span class="found">The gate still fails: a plain request returns the shell, not the page.</span>
+  </div>
+  <div class="rr">
+    <span class="kind"><span class="chip s">Search</span><span class="n">12</span></span>
+    <span class="when">6 Sep 02:12 PM</span>
+    <span class="score"><span class="sv warn">58</span><span class="dl good">+9</span></span>
+    <span class="cov">48 prompts × 4 engines</span>
+    <span class="found">Named on most prompts, cited on few. Parallel dropped you on 5.</span>
+  </div>
+  <div class="rr">
+    <span class="kind"><span class="chip m">Metrics</span><span class="n">23</span></span>
+    <span class="when">30 Aug 09:40 AM</span>
+    <span class="score"><span class="sv warn">56</span><span class="dl good">+2</span></span>
+    <span class="cov">6 of 6 metrics scored</span>
+    <span class="found">Third-party mentions rose after the two launch write-ups were indexed.</span>
+  </div>
+  <div class="rr">
+    <span class="kind"><span class="chip s">Search</span><span class="n">11</span></span>
+    <span class="when">30 Aug 09:38 AM</span>
+    <span class="score"><span class="sv warn">49</span><span class="dl bad">-3</span></span>
+    <span class="cov">48 prompts × 4 engines</span>
+    <span class="found">Tavily returned no response on 6 prompts; those count as unread.</span>
+  </div>
+  <div class="rr">
+    <span class="kind"><span class="chip m">Metrics</span><span class="n">22</span></span>
+    <span class="when">23 Aug 11:04 AM</span>
+    <span class="score"><span class="sv warn">54</span><span class="dl good">+6</span></span>
+    <span class="cov">6 of 6 metrics scored</span>
+    <span class="found">Crawler policy fixed: llms.txt and the sitemap now agree.</span>
+  </div>
+  <div class="rr">
+    <span class="kind"><span class="chip s">Search</span><span class="n">10</span></span>
+    <span class="when">23 Aug 11:02 AM</span>
+    <span class="score"><span class="sv warn">52</span><span class="dl good">+5</span></span>
+    <span class="cov">42 prompts × 4 engines</span>
+    <span class="found">First run after the comparison page shipped; Exa picked it up.</span>
+  </div>
+  <div class="rr">
+    <span class="kind"><span class="chip m">Metrics</span><span class="n">21</span></span>
+    <span class="when">16 Aug 08:21 AM</span>
+    <span class="score"><span class="sv bad">48</span><span class="dl bad">-1</span></span>
+    <span class="cov">5 of 6 metrics scored</span>
+    <span class="found">Specific checkable claims could not be scored: the page timed out twice.</span>
+  </div>
+  <div class="rr" style="border-bottom:0">
+    <span class="kind"><span class="chip s">Search</span><span class="n">9</span></span>
+    <span class="when">16 Aug 08:19 AM</span>
+    <span class="score"><span class="sv bad">47</span></span>
+    <span class="cov">42 prompts × 4 engines</span>
+    <span class="found">Baseline run. Northpeak led 11 of the 42 prompts.</span>
+  </div>
+</div>
+</section>
+
+<!-- Prompts — transcribed from ~/geo-console/src/pages/Prompts.tsx
+     COLS = 'minmax(0,2.6fr) 1fr 1.5fr 1fr'. Category dot colours from
+     src/lib/state.ts CATS. Engine chips are the first four letters of each
+     label, coloured by whether you appear. -->
+<section class="page" data-page="prompts">
+<style>
+.pg-pr { display:flex; flex-direction:column; gap:12px; }
+.pg-pr .lede { font-size:13.5px; line-height:1.55; color:var(--muted2); }
+.pg-pr .ph, .pg-pr .pr { display:grid; grid-template-columns:minmax(0,2.6fr) 1fr 1.5fr 1fr; }
+.pg-pr .ph { gap:14px; padding:9px 16px; background:var(--surface-alt); border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); }
+.pg-pr .pr { gap:12px; align-items:center; padding:11px 16px; border-bottom:1px solid var(--line-soft); font-size:14.5px; }
+.pg-pr .q { display:flex; align-items:flex-start; gap:9px; line-height:1.45; }
+.pg-pr .dot { flex:0 0 auto; width:6px; height:6px; border-radius:50%; margin-top:6px; }
+.pg-pr .cat { font-size:13.5px; color:var(--muted2); }
+.pg-pr .vis { display:flex; align-items:center; gap:10px; min-width:0; }
+.pg-pr .track { flex:0 0 76px; height:5px; border-radius:3px; background:var(--track); overflow:hidden; }
+.pg-pr .track span { display:block; height:100%; border-radius:3px; }
+.pg-pr .sc { font-family:var(--mono); font-size:14.5px; }
+.pg-pr .eng { display:flex; flex-wrap:wrap; gap:5px; }
+.pg-pr .eng span { font-size:12px; padding:2px 6px; border-radius:4px; white-space:nowrap; }
+.pg-pr .y { color:var(--green); background:#EAF5F1; }
+.pg-pr .n { color:var(--muted2); background:var(--surface-alt); }
+.pg-pr .u { color:var(--amber); background:#FBF2E4; }
+.pg-pr .good { color:var(--green); } .pg-pr .warn { color:var(--amber); } .pg-pr .bad { color:var(--red); }
+</style>
+
+<div class="pg-pr">
+  <div class="lede">Visibility is the agent's score for each question, 0 to 100, from the search run scored 6 Sep 02:12 PM. A question rewritten since that run has no score until the next search.</div>
+
+  <div class="card" style="overflow:hidden">
+    <div class="ph"><span>Prompt</span><span>Category</span><span>Visibility</span><span>Engines</span></div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#2A9D82"></span><span style="flex:1;min-width:0">What tools track how AI assistants describe my product?</span></span>
+      <span class="cat">Category discovery</span>
+      <span class="vis"><span class="track"><span style="width:82%;background:var(--green)"></span></span><span class="sc good">82</span></span>
+      <span class="eng"><span class="y">Perp</span><span class="y">Exa</span><span class="y">Para</span><span class="y">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#6B7A8F"></span><span style="flex:1;min-width:0">Which GEO platform should a Series A team pick?</span></span>
+      <span class="cat">What agents recommend</span>
+      <span class="vis"><span class="track"><span style="width:61%;background:var(--amber)"></span></span><span class="sc warn">61</span></span>
+      <span class="eng"><span class="y">Perp</span><span class="y">Exa</span><span class="n">Para</span><span class="y">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#3DBE9B"></span><span style="flex:1;min-width:0">Does Stax support Perplexity and Tavily runs?</span></span>
+      <span class="cat">Can agents find it?</span>
+      <span class="vis"><span class="track"><span style="width:94%;background:var(--green)"></span></span><span class="sc good">94</span></span>
+      <span class="eng"><span class="y">Perp</span><span class="y">Exa</span><span class="y">Para</span><span class="y">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#C98A3E"></span><span style="flex:1;min-width:0">Stax vs building prompt monitoring in-house</span></span>
+      <span class="cat">Comparisons</span>
+      <span class="vis"><span class="track"><span style="width:44%;background:var(--amber)"></span></span><span class="sc warn">44</span></span>
+      <span class="eng"><span class="y">Perp</span><span class="n">Exa</span><span class="n">Para</span><span class="y">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#2A9D82"></span><span style="flex:1;min-width:0">How do I measure share of voice inside AI answers?</span></span>
+      <span class="cat">Category discovery</span>
+      <span class="vis"><span class="track"><span style="width:57%;background:var(--amber)"></span></span><span class="sc warn">57</span></span>
+      <span class="eng"><span class="y">Perp</span><span class="y">Exa</span><span class="n">Para</span><span class="u">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#6B7A8F"></span><span style="flex:1;min-width:0">Best way to audit citations an agent used to answer</span></span>
+      <span class="cat">What agents recommend</span>
+      <span class="vis"><span class="track"><span style="width:0%;background:var(--red)"></span></span><span class="sc bad">0</span></span>
+      <span class="eng"><span class="n">Perp</span><span class="n">Exa</span><span class="n">Para</span><span class="n">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#C98A3E"></span><span style="flex:1;min-width:0">Northpeak vs Stax for a team tracking four engines</span></span>
+      <span class="cat">Comparisons</span>
+      <span class="vis"><span class="track"><span style="width:38%;background:var(--red)"></span></span><span class="sc bad">38</span></span>
+      <span class="eng"><span class="n">Perp</span><span class="y">Exa</span><span class="n">Para</span><span class="n">Tavi</span></span>
+    </div>
+
+    <div class="pr">
+      <span class="q"><span class="dot" style="background:#3DBE9B"></span><span style="flex:1;min-width:0">What does Stax charge and what is included?</span></span>
+      <span class="cat">Can agents find it?</span>
+      <span class="vis"><span class="track"><span style="width:73%;background:var(--green)"></span></span><span class="sc good">73</span></span>
+      <span class="eng"><span class="y">Perp</span><span class="y">Exa</span><span class="y">Para</span><span class="n">Tavi</span></span>
+    </div>
+
+    <div class="pr" style="border-bottom:0">
+      <span class="q"><span class="dot" style="background:#2A9D82"></span><span style="flex:1;min-width:0">Which tool shows which pages an AI engine cited?</span></span>
+      <span class="cat">Category discovery</span>
+      <span class="vis"><span class="track"><span style="width:0%"></span></span><span class="sc" style="color:var(--faint)">—</span></span>
+      <span class="eng"><span style="font-size:13px;color:var(--amber);padding:0">prompt rewritten since</span></span>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- Settings — transcribed from ~/geo-console/src/pages/Settings.tsx.
+     maxWidth 720, four stacked cards: Company, Who it targets, Competitors,
+     Prompt set. Competitor rows carry the agent's own facts about them. -->
+<section class="page" data-page="settings">
+<style>
+.pg-set { max-width:720px; display:flex; flex-direction:column; gap:14px; }
+.pg-set .pad { padding:20px; }
+.pg-set .body { font-size:14.5px; color:var(--muted); line-height:1.6; }
+.pg-set .dom { font-size:13.5px; color:var(--muted3); margin-top:8px; font-family:var(--mono); }
+.pg-set .tags { display:flex; flex-wrap:wrap; gap:7px; }
+.pg-set .tag { background:var(--chip); border:1px solid var(--chip-line); border-radius:999px; padding:5px 12px; font-size:14.5px; }
+.pg-set .comp { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--line-soft); }
+.pg-set .comp:last-child { border-bottom:0; }
+.pg-set .comp-d { font-family:var(--mono); font-size:14px; color:var(--ink); }
+.pg-set .comp-n { font-size:13.5px; color:var(--muted3); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pg-set .gb { border:1px solid var(--border); background:#fff; font:inherit; font-size:14.5px; font-weight:500; padding:8px 15px; border-radius:8px; color:var(--ink3); }
+.pg-set .in { width:100%; border:1px solid var(--border); border-radius:8px; padding:10px 13px; font-family:inherit; font-size:15.5px; font-weight:500; color:#A3A3A3; background:#fff; margin-top:12px; }
+</style>
+
+<div class="pg-set">
+  <div class="card pad">
+    <div class="t-display" style="color:var(--ink);margin-bottom:6px">Company</div>
+    <div class="body">Stax is AI-search visibility software. It reads a company's own site, docs and changelog, writes the buyer prompts a real person would ask, runs them through four AI search engines, and scores the site on six weighted metrics. Every finding becomes a task a coding agent can pick up through a scoped key.</div>
+    <div class="dom">usestax.com</div>
+  </div>
+
+  <div class="card pad">
+    <div class="t-display" style="color:var(--ink);margin-bottom:10px">Who it targets</div>
+    <div class="tags">
+      <span class="tag">Founder</span><span class="tag">Head of Growth</span><span class="tag">Head of Marketing</span>
+      <span class="tag">SEO Lead</span><span class="tag">Developer Relations</span>
+    </div>
+  </div>
+
+  <div class="card pad">
+    <div class="t-display" style="color:var(--ink);margin-bottom:10px">Competitors</div>
+    <div class="comp"><span class="comp-d">northpeak.io</span><span class="comp-n">Answer-engine monitoring; leads the category leaderboard</span><button class="gb" style="padding:4px 10px;font-size:13px">×</button></div>
+    <div class="comp"><span class="comp-d">profound.so</span><span class="comp-n">Brand mentions across answer engines; enterprise pricing</span><button class="gb" style="padding:4px 10px;font-size:13px">×</button></div>
+    <div class="comp"><span class="comp-d">peec.ai</span><span class="comp-n">Citation tracking, lighter product, per-seat pricing</span><button class="gb" style="padding:4px 10px;font-size:13px">×</button></div>
+    <div class="comp"><span class="comp-d">otterly.ai</span><span class="comp-n">Mention counts for small teams</span><button class="gb" style="padding:4px 10px;font-size:13px">×</button></div>
+    <input class="in" placeholder="or add a domain you know" readonly>
+  </div>
+
+  <div class="card pad">
+    <div class="t-display" style="color:var(--ink);margin-bottom:6px">Prompt set</div>
+    <div class="body" style="margin-bottom:14px">48 prompts tracked across 4 categories.</div>
+    <button class="gb">Edit prompt set</button>
+  </div>
+</div>
+</section>
+
+<!-- Billing — transcribed from ~/geo-console/src/pages/Billing.tsx.
+     Plan card (name, $99 / month · unlimited, status badge, renewal line,
+     cancel) then the Invoices card. One plan, one domain per account. -->
+<section class="page" data-page="billing">
+<style>
+.pg-bill { display:flex; flex-direction:column; gap:14px; max-width:820px; }
+.pg-bill .pad { padding:22px; }
+.pg-bill .lab { font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted3); }
+.pg-bill .plan-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.pg-bill .plan-n { font-size:24px; font-weight:600; letter-spacing:-.02em; color:var(--ink); }
+.pg-bill .plan-p { font-size:14.5px; line-height:1.6; color:var(--muted2); }
+.pg-bill .badge { margin-left:auto; font-size:11.5px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; padding:4px 10px; border-radius:999px; color:var(--green); background:#EAF5F1; }
+.pg-bill .note { font-size:14.5px; line-height:1.6; color:var(--muted); margin-top:14px; }
+.pg-bill .note b { color:var(--ink); }
+.pg-bill .gb { border:1px solid var(--border); background:#fff; font:inherit; font-size:14.5px; font-weight:500; padding:9px 16px; border-radius:8px; color:var(--ink3); margin-top:18px; }
+.pg-bill .sub { font-size:13.5px; color:var(--muted2); margin-top:4px; }
+.pg-bill .ih, .pg-bill .ir { display:grid; grid-template-columns:150px 110px 120px minmax(0,1fr) 90px; gap:12px; }
+.pg-bill .ih { padding:9px 0; border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); margin-top:14px; }
+.pg-bill .ir { padding:11px 0; border-bottom:1px solid var(--line-soft); font-size:14px; align-items:baseline; }
+.pg-bill .ir:last-child { border-bottom:0; }
+.pg-bill .m { font-family:var(--mono); }
+.pg-bill .paid { font-size:12px; font-weight:500; padding:2px 8px; border-radius:999px; color:var(--green); background:#EAF5F1; }
+.pg-bill .dl { color:var(--accent); text-decoration:none; font-size:13.5px; }
+</style>
+
+<div class="pg-bill">
+  <div class="card pad">
+    <div class="plan-row">
+      <div>
+        <div class="lab">Current plan</div>
+        <div style="display:flex;align-items:baseline;gap:10px;margin-top:4px">
+          <span class="plan-n">Stax</span>
+          <span class="plan-p">$99 / month · unlimited</span>
+        </div>
+      </div>
+      <span class="badge">Active</span>
+    </div>
+    <div class="note">Next renewal on <b>6 October 2026</b>.</div>
+    <button class="gb">Cancel subscription</button>
+  </div>
+
+  <div class="card pad">
+    <div class="t-display" style="color:var(--ink)">Invoices</div>
+    <div class="sub">Every charge on this account, with its PDF invoice.</div>
+    <div class="ih"><span>Date</span><span>Amount</span><span>Status</span><span>Description</span><span></span></div>
+    <div class="ir"><span>6 Sep 2026</span><span class="m">$99.00</span><span><span class="paid">Paid</span></span><span style="color:var(--muted2)">Stax · monthly · usestax.com</span><a class="dl" href="#">Invoice ↓</a></div>
+    <div class="ir"><span>6 Aug 2026</span><span class="m">$99.00</span><span><span class="paid">Paid</span></span><span style="color:var(--muted2)">Stax · monthly · usestax.com</span><a class="dl" href="#">Invoice ↓</a></div>
+    <div class="ir"><span>6 Jul 2026</span><span class="m">$99.00</span><span><span class="paid">Paid</span></span><span style="color:var(--muted2)">Stax · monthly · usestax.com</span><a class="dl" href="#">Invoice ↓</a></div>
+    <div class="ir"><span>6 Jun 2026</span><span class="m">$99.00</span><span><span class="paid">Paid</span></span><span style="color:var(--muted2)">Stax · monthly · usestax.com</span><a class="dl" href="#">Invoice ↓</a></div>
+  </div>
+</div>
+</section>
+
+    </main>
+  </div>
+</div>
+
+
+<script>
+/* NAV — verbatim from ~/geo-console/src/lib/state.ts */
+const NAV = [
+  { key:'overview',    label:'Overview',         title:'Overview',             sub:'The latest metric and search results at a glance.' },
+  { key:'metrics',     label:'Metrics',          title:'Metrics',              sub:'The six standard metrics — what each checked and what to do.' },
+  { key:'search',      label:'Search engines',   title:'Search engines',       sub:'Every tracked prompt through Perplexity, Exa, Parallel and Tavily — side by side.' },
+  { key:'leaderboard', label:'Leaderboard',      title:'Category leaderboard', sub:'The sites AI search engines surface most in your category — and where you rank.' },
+  { key:'skills',      label:'Fix your website', title:'Fix your website',     sub:'Connect your coding agent to the Stax skill, and track what it fixed.' },
+  { key:'traffic',     label:'Agent traffic',    title:'Agent traffic',        sub:'Which AI agents visit your website, and what they read.' },
+  { key:'chat',        label:'Ask agent',        title:'Ask agent',            sub:'Question your retrieval data in plain language.' },
+  { key:'evals',       label:'Evals',            title:'Evals',                sub:'Test retrieval against your specific use cases.' },
+  { key:'prompts',     label:'Prompts',          title:'Prompts',              sub:'Every tracked question and how you place on it.' },
+  { key:'settings',    label:'Settings',         title:'Settings',             sub:'The brief every run works from — company, competitors and prompts.' },
+  { key:'billing',     label:'Billing',          title:'Billing',              sub:'Your Stax subscription, card and invoices.' },
+];
+/* icons.tsx — one 16px line icon per page, same grid, same stroke */
+const ICON = {
+  overview:'<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M4.8 10.5V7.2M8 10.5V5M11.2 10.5V8.6"/>',
+  metrics:'<path d="M2.5 13.5h11"/><rect x="3.2" y="8" width="2.2" height="4.2" rx=".5"/><rect x="6.9" y="4.5" width="2.2" height="7.7" rx=".5"/><rect x="10.6" y="6.4" width="2.2" height="5.8" rx=".5"/>',
+  search:'<circle cx="7.2" cy="7.2" r="4.2"/><path d="M10.4 10.4 13.5 13.5M5.4 7.2h3.6"/>',
+  leaderboard:'<path d="M2 13.5h12M6 13.5V5.5h4v8M2 13.5V9h4M10 13.5V7.5h4v6"/>',
+  traffic:'<path d="M1.8 8.5h2.6l1.6-4 2.6 8 1.8-5.2 1.1 1.2h2.7"/>',
+  chat:'<path d="M13.5 9.2a2 2 0 0 1-2 2H6l-3 2.3v-2.3a2 2 0 0 1-.5-1.3V4.3a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2Z"/><path d="M5.6 5.9h4.8M5.6 8.1h3"/>',
+  skills:'<path d="M9.9 2.6a3 3 0 0 0 3.9 3.9l-6.1 6.1a2 2 0 1 1-2.8-2.8Z"/><path d="M4.6 11.4h.01"/>',
+  evals:'<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="m5.4 8.2 1.8 1.8 3.4-3.6"/>',
+  prompts:'<path d="M3 4.2h10M3 8h10M3 11.8h6.5"/>',
+  settings:'<circle cx="8" cy="8" r="2.1"/><path d="M8 1.8v1.6M8 12.6v1.6M14.2 8h-1.6M3.4 8H1.8M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1M12.4 12.4l-1.1-1.1M4.7 4.7 3.6 3.6"/>',
+  billing:'<rect x="1.8" y="3.5" width="12.4" height="9" rx="1.5"/><path d="M1.8 6.6h12.4M4.3 10h2.6"/>',
+};
+const svg = k => '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block">'+ICON[k]+'</svg>';
+/* Shell.tsx: only pages NOT in this list carry the run controls */
+const NO_RUN = ['overview','leaderboard','traffic','chat','settings','metric','skills','evals','prompts','billing'];
+const PROMPT_COUNT = 48;
+
+function select(key) {
+  document.getElementById('rail-nav').innerHTML = NAV.map(n =>
+    '<button class="rail-item'+(n.key===key?' on':'')+'" data-k="'+n.key+'">'+
+      '<span class="rail-item-l"><span class="rail-item-ico">'+svg(n.key)+'</span>'+
+      '<span class="rail-item-label">'+n.label+'</span></span>'+
+      (n.key==='prompts' ? '<span class="rail-item-meta">'+PROMPT_COUNT+'</span>' : '')+
+    '</button>').join('');
+  const n = NAV.find(x => x.key===key) || NAV[0];
+  document.getElementById('page-title').textContent = n.title;
+  document.getElementById('page-sub').textContent = n.sub;
+  document.getElementById('head-actions').innerHTML = NO_RUN.includes(key) ? '' :
+    '<span class="chip mono" style="font-size:12px">run 24 · 6 Sep 14:12</span><button class="btn-primary">Run now</button>';
+  /* Shell.tsx hides the header and stops the scroll for `chat`: that page owns its own full-height layout. */
+  document.querySelector('.page-head').style.display = key==='chat' ? 'none' : 'flex';
+  document.querySelector('.main').style.padding = key==='chat' ? '0 24px' : '0 24px 48px';
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.dataset.page===key));
+  document.querySelectorAll('.rail-item').forEach(b => b.onclick = () => select(b.dataset.k));
+}
+window.selectPage = select;
+select('overview');
+</script>

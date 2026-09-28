@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Postbly: a P whose bowl is the front slide of a carousel, the next slide behind it -->
+  <defs>
+    <linearGradient id="pb-tile" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2A2522"/>
+      <stop offset="1" stop-color="#141110"/>
+    </linearGradient>
+    <linearGradient id="pb-next" x1="26" y1="12" x2="50" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F7C95C"/>
+      <stop offset="1" stop-color="#E5A830"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#pb-tile)"/>
+  <g transform="translate(-3 1)">
+    <rect x="29" y="11" width="24" height="20" rx="6.5" fill="url(#pb-next)"/>
+    <rect x="17" y="17" width="9.5" height="34" rx="4.75" fill="#FFFBF2"/>
+    <path fill="#FFFBF2" fill-rule="evenodd" d="M21.75 17H32.5a11.5 11.5 0 0 1 0 23H21.75zM26.5 24.5v8h6a4 4 0 0 0 0-8z"/>
+  </g>
+</svg>

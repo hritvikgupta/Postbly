@@ -1,0 +1,50 @@
+<!-- Settings — transcribed from ~/geo-console/src/pages/Settings.tsx.
+     maxWidth 720, four stacked cards: Company, Who it targets, Competitors,
+     Prompt set. Competitor rows carry the agent's own facts about them. -->
+<section class="page" data-page="settings">
+<style>
+.pg-set { max-width:720px; display:flex; flex-direction:column; gap:14px; }
+.pg-set .pad { padding:20px; }
+.pg-set .body { font-size:14.5px; color:var(--muted); line-height:1.6; }
+.pg-set .dom { font-size:13.5px; color:var(--muted3); margin-top:8px; font-family:var(--mono); }
+.pg-set .tags { display:flex; flex-wrap:wrap; gap:7px; }
+.pg-set .tag { background:var(--chip); border:1px solid var(--chip-line); border-radius:999px; padding:5px 12px; font-size:14.5px; }
+.pg-set .comp { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--line-soft); }
+.pg-set .comp:last-child { border-bottom:0; }
+.pg-set .comp-d { font-family:var(--mono); font-size:14px; color:var(--ink); }
+.pg-set .comp-n { font-size:13.5px; color:var(--muted3); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pg-set .gb { border:1px solid var(--border); background:#fff; font:inherit; font-size:14.5px; font-weight:500; padding:8px 15px; border-radius:8px; color:var(--ink3); }
+.pg-set .in { width:100%; border:1px solid var(--border); border-radius:8px; padding:10px 13px; font-family:inherit; font-size:15.5px; font-weight:500; color:#A3A3A3; background:#fff; margin-top:12px; }
+</style>
+
+<div class="pg-set">
+  <div class="card pad">
+    <div class="t-display" style="color:var(--ink);margin-bottom:6px">Company</div>
+    <div class="body">Stax is AI-search visibility software. It reads a company's own site, docs and changelog, writes the buyer prompts a real person would ask, runs them through four AI search engines, and scores the site on six weighted metrics. Every finding becomes a task a coding agent can pick up through a scoped key.</div>
+    <div class="dom">usestax.com</div>
+  </div>
+
+  <div class="card pad">
+    <div class="t-display" style="color:var(--ink);margin-bottom:10px">Who it targets</div>
+    <div class="tags">
+      <span class="tag">Founder</span><span class="tag">Head of Growth</span><span class="tag">Head of Marketing</span>
+      <span class="tag">SEO Lead</span><span class="tag">Developer Relations</span>
+    </div>
+  </div>
+
+  <div class="card pad">
+    <div class="t-display" style="color:var(--ink);margin-bottom:10px">Competitors</div>
+    <div class="comp"><span class="comp-d">northpeak.io</span><span class="comp-n">Answer-engine monitoring; leads the category leaderboard</span><button class="gb" style="padding:4px 10px;font-size:13px">×</button></div>
+    <div class="comp"><span class="comp-d">profound.so</span><span class="comp-n">Brand mentions across answer engines; enterprise pricing</span><button class="gb" style="padding:4px 10px;font-size:13px">×</button></div>
+    <div class="comp"><span class="comp-d">peec.ai</span><span class="comp-n">Citation tracking, lighter product, per-seat pricing</span><button class="gb" style="padding:4px 10px;font-size:13px">×</button></div>
+    <div class="comp"><span class="comp-d">otterly.ai</span><span class="comp-n">Mention counts for small teams</span><button class="gb" style="padding:4px 10px;font-size:13px">×</button></div>
+    <input class="in" placeholder="or add a domain you know" readonly>
+  </div>
+
+  <div class="card pad">
+    <div class="t-display" style="color:var(--ink);margin-bottom:6px">Prompt set</div>
+    <div class="body" style="margin-bottom:14px">48 prompts tracked across 4 categories.</div>
+    <button class="gb">Edit prompt set</button>
+  </div>
+</div>
+</section>

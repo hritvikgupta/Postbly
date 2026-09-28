@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js" integrity="sha384-sG0Hv1tP1lZCk9KQmrIbY/XNwi+OY84GQqhMscbnsoBFqAz8KNCil1kvfL3Hbbk2" crossorigin="anonymous"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #000;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #FBFBFA;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="52.5"
+      data-width="1920"
+      data-height="1080"
+    >
+      <audio
+        id="voiceover"
+        src="assets/audio/voiceover.wav"
+        data-start="0"
+        data-duration="52.5"
+        data-track-index="2"
+        data-volume="1"
+      ></audio>
+
+      <div
+        id="el-01-ask"
+        class="scene"
+        data-composition-id="01-ask"
+        data-composition-src="compositions/frames/01-ask.html"
+        data-start="0"
+        data-duration="8"
+        data-track-index="0"
+      ></div>
+
+      <div
+        id="el-03-console"
+        class="scene"
+        data-composition-id="03-console"
+        data-composition-src="compositions/frames/03-console.html"
+        data-start="7.5"
+        data-duration="22.5"
+        data-track-index="1"
+      ></div>
+
+      <div
+        id="el-06-fix"
+        class="scene"
+        data-composition-id="06-fix"
+        data-composition-src="compositions/frames/06-fix.html"
+        data-start="30"
+        data-duration="11"
+        data-track-index="0"
+      ></div>
+
+      <div
+        id="el-07-rescore"
+        class="scene"
+        data-composition-id="07-rescore"
+        data-composition-src="compositions/frames/07-rescore.html"
+        data-start="41"
+        data-duration="8"
+        data-track-index="1"
+      ></div>
+
+      <div
+        id="el-08-mark"
+        class="scene"
+        data-composition-id="08-mark"
+        data-composition-src="compositions/frames/08-mark.html"
+        data-start="48.5"
+        data-duration="4"
+        data-track-index="0"
+      ></div>
+
+      <div
+        id="el-99-subtitles"
+        class="scene"
+        data-composition-id="99-subtitles"
+        data-composition-src="compositions/frames/99-subtitles.html"
+        data-start="0"
+        data-duration="52.5"
+        data-track-index="3"
+      ></div>
+
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+      // ── frame transitions (injected by transitions.mjs) ──
+      (function () { var tl = window.__timelines["main"];
+        tl.to("#el-01-ask", { opacity: 0, duration: 0.5, ease: "power2.inOut" }, 7.5);
+        tl.fromTo("#el-03-console", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.inOut" }, 7.5);
+        tl.to("#el-07-rescore", { opacity: 0, duration: 0.5, ease: "power2.inOut" }, 48.5);
+        tl.fromTo("#el-08-mark", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.inOut" }, 48.5);
+        tl.to({}, { duration: 52.5 }, 0); // full-span anchor — main.duration() == composition total (Studio master duration)
+      })();
+    </script>
+  </body>
+</html>

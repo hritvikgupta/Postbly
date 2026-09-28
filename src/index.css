@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@layer base {
+  html, body, #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  /* the landing page scrolls like a page; the app fills the window */
+  html.landing, html.landing body, html.landing #root {
+    height: auto;
+    overflow: visible;
+  }
+  html.landing { scroll-behavior: smooth; scroll-padding-top: 72px; }
+
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  .font-brand-serif {
+    font-family: 'Instrument Serif', Georgia, serif;
+  }
+
+  .font-editorial {
+    font-family: 'Newsreader', Georgia, serif;
+  }
+}
+
+.shadow-deck {
+  box-shadow: 0 20px 40px -15px rgba(28, 25, 23, 0.12), 0 0 0 1px rgba(28, 25, 23, 0.05);
+}
+
+.shadow-deck-under-1 {
+  box-shadow: 0 24px 45px -12px rgba(28, 25, 23, 0.14), 0 0 0 1px rgba(28, 25, 23, 0.06);
+}
+
+.shadow-deck-under-2 {
+  box-shadow: 0 30px 50px -10px rgba(28, 25, 23, 0.16), 0 0 0 1px rgba(28, 25, 23, 0.07);
+}
+
+/* Custom scrollbar for conversational prompt list */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
+}
+
+/* --- the chat agent, streaming ------------------------------------------
+   Ported from Redline's Ask: a turn is blocks. Thinking and tool calls fold
+   into one "Worked for 9s" line whose label shimmers while it runs; the prose
+   sits outside it, growing as it is written. */
+:root {
+  --ink: #1C1917;
+  --ink-soft: #44403C;
+  --muted: #78716C;
+  --hair: #E7E2D8;
+  --hair-soft: #F2EEE5;
+  --card: #FFFFFF;
+  --sunken: #F7F4EE;
+  --amber: #E5A830;
+  --green: #16A34A;
+  --accent: #DC2626;
+  --code: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+.turn-body { min-width: 0; }
+
+.work-group { margin: 2px 0 10px; }
+.work-head { display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; border: 0; background: none; font-size: 12.5px; font-weight: 450; color: var(--muted); cursor: pointer; text-align: left; transition: color 0.12s; }
+.work-head:hover { color: var(--ink); }
+.work-chev { display: grid; place-items: center; transition: transform 0.15s ease; }
+.work-chev.open { transform: rotate(180deg); }
+.work-label.shimmer {
+  background: linear-gradient(90deg, var(--muted) 0%, var(--ink) 40%, var(--ink) 60%, var(--muted) 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  font-weight: 500;
+  animation: workShimmer 1.4s linear infinite;
+}
+.work-steps { position: relative; margin: 8px 0 2px; }
+.work-step { position: relative; padding: 0 0 12px 22px; min-height: 22px; }
+.work-step:last-child { padding-bottom: 0; }
+.work-step:not(:last-child)::before { content: ""; position: absolute; left: 4px; top: 11px; bottom: -11px; width: 2px; background: var(--hair); }
+.work-dot { position: absolute; left: 0; top: 6px; width: 10px; height: 10px; box-sizing: border-box; background: var(--card); border: 2px solid var(--hair); border-radius: 9999px; z-index: 1; }
+.work-step.is-tool.running .work-dot { border-color: var(--amber); animation: stepPulse 1s infinite ease-in-out; }
+.work-step.is-tool.done .work-dot { border-color: var(--green); background: var(--green); }
+.work-step.is-tool.error .work-dot { border-color: var(--accent); background: var(--accent); }
+.work-reason { font-size: 12px; line-height: 1.6; font-style: italic; color: var(--muted); white-space: pre-wrap; }
+.work-tool { display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.work-tool.plain { cursor: default; }
+.work-tool-name { font-size: 12.5px; font-weight: 500; }
+.work-tool-chev { display: grid; place-items: center; color: var(--muted); transition: transform 0.15s ease; }
+.work-tool-chev.open { transform: rotate(180deg); }
+.work-tool-detail { margin-top: 8px; border: 1px solid var(--hair); border-radius: 10px; background: var(--sunken); overflow: hidden; }
+.work-detail-label { padding: 7px 10px 0; font-size: 11.5px; font-weight: 550; color: var(--muted); }
+.work-tool-detail pre { margin: 0; padding: 4px 10px 10px; font-family: var(--code); font-size: 11px; line-height: 1.55; color: var(--ink-soft); white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow-y: auto; }
+
+.typing { display: inline-flex; align-items: center; gap: 5px; height: 22px; }
+.typing i { width: 7px; height: 7px; border-radius: 9999px; background: var(--hair); animation: tdot 1.2s infinite ease-in-out; }
+.typing i:nth-child(2) { animation-delay: 0.15s; }
+.typing i:nth-child(3) { animation-delay: 0.3s; }
+.stream-caret { display: inline-block; width: 7px; height: 14px; margin-left: 1px; vertical-align: text-bottom; background: var(--ink); animation: caretBlink 1s steps(1) infinite; }
+
+.turn-error { display: flex; align-items: flex-start; gap: 7px; margin: 6px 0; padding: 8px 10px; border: 1px solid #FECACA; border-radius: 10px; background: #FEF2F2; font-size: 12px; line-height: 1.55; color: #B91C1C; }
+
+.md { font-size: 13px; line-height: 1.65; color: var(--ink); overflow-wrap: anywhere; }
+.md > *:first-child { margin-top: 0; }
+.md > *:last-child { margin-bottom: 0; }
+.md p { margin: 0 0 8px; }
+.md h1, .md h2, .md h3, .md h4 { margin: 14px 0 6px; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.md ul, .md ol { margin: 0 0 8px; padding-left: 18px; }
+.md ul { list-style: disc; }
+.md ol { list-style: decimal; }
+.md li { margin: 2px 0; }
+.md li::marker { color: var(--muted); }
+.md blockquote { margin: 8px 0; padding: 2px 0 2px 12px; border-left: 2px solid var(--hair); color: var(--muted); }
+.md hr { margin: 12px 0; border: none; border-top: 1px solid var(--hair); }
+.md strong { font-weight: 600; color: var(--ink); }
+.md a { text-decoration: underline; text-underline-offset: 2px; }
+.md-code { padding: 1px 5px; border: 1px solid var(--hair); border-radius: 5px; background: var(--card); font-family: var(--code); font-size: 11px; }
+.code-block { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--card); overflow-x: auto; }
+.code-block code { font-family: var(--code); font-size: 11px; line-height: 1.55; color: var(--ink-soft); white-space: pre; }
+.md-table-wrap { margin: 8px 0; overflow-x: auto; border: 1px solid var(--hair); border-radius: 10px; }
+.md-table-wrap table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.md-table-wrap th, .md-table-wrap td { padding: 6px 9px; border-bottom: 1px solid var(--hair-soft); text-align: left; }
+.md-table-wrap th { background: var(--sunken); font-weight: 500; }
+.md-table-wrap tr:last-child td { border-bottom: none; }
+
+@keyframes workShimmer { 0% { background-position: 140% 0; } 100% { background-position: -40% 0; } }
+@keyframes stepPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+@keyframes tdot { 0%, 60%, 100% { opacity: 0.25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+@keyframes caretBlink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .work-label.shimmer, .typing i, .stream-caret, .work-step.is-tool.running .work-dot { animation: none; }
+}
+
+/* A slide still being drawn, and a slide arriving. */
+.tile-wait {
+  background: linear-gradient(100deg, #F7F4EE 30%, #EFEBE2 50%, #F7F4EE 70%);
+  background-size: 250% 100%;
+  animation: tileWait 1.6s linear infinite;
+}
+.slide-in { animation: slideIn 0.45s ease-out both; }
+@keyframes tileWait { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
+@keyframes slideIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tile-wait, .slide-in { animation: none; } }
+
+/* The colour picker in the brand editor (react-colorful). */
+.brand-color-picker .react-colorful { width: 100%; height: 150px; }
+.brand-color-picker .react-colorful__saturation { border-radius: 10px 10px 0 0; }
+.brand-color-picker .react-colorful__hue { height: 12px; border-radius: 0 0 10px 10px; }
+.brand-color-picker .react-colorful__pointer { width: 18px; height: 18px; }
+
+/* the landing page's two moving rows of posts */
+@keyframes mg-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes mg-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.mg-track:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .mg-track { animation: none !important; } }

@@ -1,0 +1,91 @@
+<template>
+  <style>
+/* Staged locally so the render is deterministic and never depends on the render
+   machine having these installed or reaching the network. */
+@font-face{font-family:'Google Sans Flex';font-style:normal;font-weight:300 800;font-stretch:100%;font-display:block;src:url(assets/fonts/google-sans-flex-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Google Sans Flex';font-style:normal;font-weight:300 800;font-stretch:100%;font-display:block;src:url(assets/fonts/google-sans-flex-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+
+    #root {
+      position: relative; width: 1920px; height: 1080px; overflow: hidden;
+      font-family: "Google Sans Flex", "Helvetica Neue", Arial, sans-serif;
+      color: #171717; -webkit-font-smoothing: antialiased;
+    }
+    .o1-ground { position: absolute; inset: 0; background: #fbfbfa; }
+    .o1-stage { position: absolute; inset: 0; }
+
+    /* each beat is a centred block; only one is on screen at a time */
+    .o1-beat {
+      position: absolute; left: 160px; right: 160px; top: 50%;
+      transform: translateY(-50%); text-align: center;
+    }
+    .o1-big { font-size: 104px; font-weight: 400; line-height: 1.12; letter-spacing: -0.025em; }
+    .o1-q { font-size: 84px; font-weight: 400; line-height: 1.16; letter-spacing: -0.022em; }
+    .o1-label { font-size: 34px; font-weight: 400; color: #6e6e6e; margin-bottom: 34px; }
+    .o1-w { display: inline-block; margin-right: 0.24em; }
+    .o1-w:last-child { margin-right: 0; }
+    .o1-coral { color: #e8612c; }
+  </style>
+
+  <div id="root" data-composition-id="01-ask" data-width="1920" data-height="1080">
+    <div class="clip o1-ground" id="o1-ground" data-start="0" data-duration="8" data-track-index="0"></div>
+
+    <div class="clip o1-stage" id="o1-stage" data-start="0" data-duration="8" data-track-index="1">
+      <!-- beat 1 · who this is about -->
+      <div class="o1-beat" id="o1-b1">
+        <div class="o1-big" data-split="Your buyers ask AI|which tool to use."></div>
+      </div>
+
+      <!-- beat 2 · the question itself -->
+      <div class="o1-beat" id="o1-b2">
+        <div class="o1-label" id="o1-label">A buyer asks</div>
+        <div class="o1-q" data-split="“Best way to audit citations|an agent used to answer?”"></div>
+      </div>
+
+      <!-- beat 3 · the stake -->
+      <div class="o1-beat" id="o1-b3">
+        <div class="o1-big" data-split="Does the answer|mention *you?*"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* split each line into word spans; |  breaks the line, *word* is coral */
+      Array.prototype.forEach.call(document.querySelectorAll("[data-split]"), function (el) {
+        el.innerHTML = el.getAttribute("data-split").split("|").map(function (line) {
+          return "<div>" + line.split(" ").map(function (w) {
+            var coral = /^\*.*\*$/.test(w);
+            return '<span class="o1-w' + (coral ? " o1-coral" : "") + '">' + w.replace(/\*/g, "") + "</span>";
+          }).join("") + "</div>";
+        }).join("");
+      });
+
+      window.__timelines = window.__timelines || {};
+      var tl = gsap.timeline({ paused: true });
+      var words = function (id) { return gsap.utils.toArray("#" + id + " .o1-w"); };
+
+      var b1 = words("o1-b1"), b2 = words("o1-b2"), b3 = words("o1-b3");
+      gsap.set([b1, b2, b3], { opacity: 0 });
+      gsap.set("#o1-label", { opacity: 0 });
+
+      /* ── beat 1 (0 – 2.6s): words slide up into place, one after another ── */
+      tl.fromTo(b1, { opacity: 0, y: 46 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.09, ease: "power3.out" }, 0.25);
+      tl.to(b1, { opacity: 0, y: -36, duration: 0.4, stagger: 0.025, ease: "power2.in" }, 2.35);
+
+      /* ── beat 2 (2.8 – 5.4s): the question pops in word by word ── */
+      tl.fromTo("#o1-label", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 2.8);
+      tl.fromTo(b2, { opacity: 0, scale: 0.6, y: 20 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.5, stagger: 0.07, ease: "back.out(2)" }, 3.0);
+      tl.to(["#o1-label"].concat(b2), { opacity: 0, y: -36, duration: 0.4, stagger: 0.02, ease: "power2.in" }, 5.15);
+
+      /* ── beat 3 (5.6 – 8s): words slide in from the side, "you?" pops last ── */
+      var lead = b3.slice(0, -1), you = b3[b3.length - 1];
+      tl.fromTo(lead, { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.55, stagger: 0.09, ease: "power3.out" }, 5.6);
+      tl.fromTo(you, { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(2.6)" }, 6.15);
+
+      tl.to({}, { duration: 8 }, 0);
+      window.__timelines["01-ask"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

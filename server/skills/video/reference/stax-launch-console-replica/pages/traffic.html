@@ -1,0 +1,141 @@
+<!-- Agent traffic — transcribed from ~/geo-console/src/pages/Traffic.tsx
+     Setup (collapsed once the site is sending visits) → range toggle → five
+     Stat cards → the stacked day chart (accent = AI agents, track = everyone
+     else) → Agent breakdown + Top pages → Recent activity.
+     Deviation, noted: the real AgentMark renders a bundled lobehub brand SVG
+     per agent; these are inline marks so the page renders offline. -->
+<section class="page" data-page="traffic">
+<style>
+.pg-tr { display:flex; flex-direction:column; gap:16px; }
+.pg-tr .setup { padding:16px 20px; display:flex; align-items:center; gap:12px; }
+.pg-tr .hdr { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.pg-tr .range { display:flex; gap:4px; background:var(--line-soft); border-radius:8px; padding:4px; }
+.pg-tr .range b { border:0; font-family:inherit; font-size:14px; font-weight:500; padding:6px 12px; border-radius:6px; color:var(--muted2); }
+.pg-tr .range b.on { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.06); }
+.pg-tr .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+.pg-tr .st { padding:16px 18px; min-width:0; }
+.pg-tr .st-l { font-size:13.5px; line-height:1.55; color:var(--muted2); }
+.pg-tr .st-v { font-family:var(--mono); font-size:30px; color:var(--ink); margin-top:8px; }
+.pg-tr .st-n { font-size:13.5px; line-height:1.55; color:var(--muted3); margin-top:4px; }
+.pg-tr .panel { padding:18px 20px; }
+.pg-tr .leg { font-size:13.5px; color:var(--muted3); margin-top:2px; }
+.pg-tr .chart { display:flex; align-items:flex-end; gap:6px; height:160px; margin-top:16px; }
+.pg-tr .col { flex:1 0 8px; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
+.pg-tr .rest { background:var(--track); border-radius:3px 3px 0 0; }
+.pg-tr .ag { background:var(--accent); }
+.pg-tr .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:16px; }
+.pg-tr .ag-row { display:flex; align-items:center; gap:10px; }
+.pg-tr .mark { width:16px; height:16px; flex:none; display:block; border-radius:3px; }
+.pg-tr .ag-n { font-size:14.5px; color:var(--ink); font-weight:500; }
+.pg-tr .ag-c { font-size:13.5px; color:var(--muted3); }
+.pg-tr .ag-v { margin-left:auto; font-family:var(--mono); font-size:14px; color:var(--ink2); }
+.pg-tr .ag-b { height:6px; background:var(--track); border-radius:3px; margin-top:6px; }
+.pg-tr .ag-b div { height:100%; border-radius:3px; }
+.pg-tr .pg-row { display:flex; gap:12px; padding:9px 0; border-bottom:1px solid var(--line-soft); }
+.pg-tr .pg-p { font-family:var(--mono); font-size:13.5px; color:var(--ink2); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pg-tr .pg-v { font-family:var(--mono); font-size:13.5px; color:var(--muted2); }
+.pg-tr .act-h, .pg-tr .act-r { display:grid; grid-template-columns:170px minmax(0,1fr) 190px 200px; gap:12px; }
+.pg-tr .act-h { padding:10px 20px; background:var(--surface-alt); border-top:1px solid var(--line); border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); }
+.pg-tr .act-r { align-items:center; padding:11px 20px; border-bottom:1px solid var(--line-soft); }
+.pg-tr .act-t { font-size:13.5px; color:var(--muted2); }
+.pg-tr .act-p { font-family:var(--mono); font-size:13.5px; color:var(--ink2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pg-tr .act-v { font-family:var(--mono); font-size:12.5px; color:var(--muted3); line-height:1.5; }
+.pg-tr .act-a { display:flex; align-items:center; gap:8px; font-size:14.5px; color:var(--ink); }
+.pg-tr .ok { font-size:13.5px; color:var(--green); }
+</style>
+
+<div class="pg-tr">
+
+  <div class="card setup">
+    <span class="t-display" style="color:var(--ink);flex:1">Connect your website</span>
+    <span style="font-size:13.5px;color:var(--green)">Receiving visits</span>
+  </div>
+
+  <div class="hdr">
+    <div class="t-display" style="color:var(--ink);flex:1">1,847 agent visits in the last 30 days</div>
+    <div class="range"><b>24h</b><b>7d</b><b class="on">30d</b><b>90d</b></div>
+  </div>
+
+  <div class="stats">
+    <div class="card st"><div class="st-l">Total visits</div><div class="st-v">5,214</div></div>
+    <div class="card st"><div class="st-l">AI agent visits</div><div class="st-v">1,847</div></div>
+    <div class="card st"><div class="st-l">Agent share</div><div class="st-v">35%</div><div class="st-n">of all page visits</div></div>
+    <div class="card st"><div class="st-l">Unique agents</div><div class="st-v">9</div></div>
+    <div class="card st"><div class="st-l">Unique agent visitors</div><div class="st-v">412</div><div class="st-n">638 sessions</div></div>
+  </div>
+
+  <div class="card panel">
+    <div class="t-display" style="color:var(--ink)">Visits over time</div>
+    <div class="leg"><span style="color:var(--accent)">■</span> AI agents <span style="color:var(--track);margin-left:10px">■</span> everyone else</div>
+    <div class="chart">
+          <div class="col" title="Sep 1: 38 agent · 120 total"><div class="rest" style="height:28.6%"></div><div class="ag" style="height:13.2%"></div></div>
+          <div class="col" title="Sep 2: 41 agent · 133 total"><div class="rest" style="height:32.1%"></div><div class="ag" style="height:14.3%"></div></div>
+          <div class="col" title="Sep 3: 35 agent · 118 total"><div class="rest" style="height:28.9%"></div><div class="ag" style="height:12.2%"></div></div>
+          <div class="col" title="Sep 4: 52 agent · 147 total"><div class="rest" style="height:33.1%"></div><div class="ag" style="height:18.1%"></div></div>
+          <div class="col" title="Sep 5: 47 agent · 139 total"><div class="rest" style="height:32.1%"></div><div class="ag" style="height:16.4%"></div></div>
+          <div class="col" title="Sep 6: 44 agent · 131 total"><div class="rest" style="height:30.3%"></div><div class="ag" style="height:15.3%"></div></div>
+          <div class="col" title="Sep 7: 29 agent · 96 total"><div class="rest" style="height:23.3%"></div><div class="ag" style="height:10.1%"></div></div>
+          <div class="col" title="Sep 8: 33 agent · 101 total"><div class="rest" style="height:23.7%"></div><div class="ag" style="height:11.5%"></div></div>
+          <div class="col" title="Sep 9: 56 agent · 161 total"><div class="rest" style="height:36.6%"></div><div class="ag" style="height:19.5%"></div></div>
+          <div class="col" title="Sep 10: 61 agent · 174 total"><div class="rest" style="height:39.4%"></div><div class="ag" style="height:21.3%"></div></div>
+          <div class="col" title="Sep 11: 58 agent · 166 total"><div class="rest" style="height:37.6%"></div><div class="ag" style="height:20.2%"></div></div>
+          <div class="col" title="Sep 12: 49 agent · 142 total"><div class="rest" style="height:32.4%"></div><div class="ag" style="height:17.1%"></div></div>
+          <div class="col" title="Sep 13: 63 agent · 181 total"><div class="rest" style="height:41.1%"></div><div class="ag" style="height:22.0%"></div></div>
+          <div class="col" title="Sep 14: 66 agent · 189 total"><div class="rest" style="height:42.9%"></div><div class="ag" style="height:23.0%"></div></div>
+          <div class="col" title="Sep 15: 42 agent · 126 total"><div class="rest" style="height:29.3%"></div><div class="ag" style="height:14.6%"></div></div>
+          <div class="col" title="Sep 16: 37 agent · 112 total"><div class="rest" style="height:26.1%"></div><div class="ag" style="height:12.9%"></div></div>
+          <div class="col" title="Sep 17: 71 agent · 198 total"><div class="rest" style="height:44.3%"></div><div class="ag" style="height:24.7%"></div></div>
+          <div class="col" title="Sep 18: 74 agent · 206 total"><div class="rest" style="height:46.0%"></div><div class="ag" style="height:25.8%"></div></div>
+          <div class="col" title="Sep 19: 69 agent · 192 total"><div class="rest" style="height:42.9%"></div><div class="ag" style="height:24.0%"></div></div>
+          <div class="col" title="Sep 20: 77 agent · 214 total"><div class="rest" style="height:47.7%"></div><div class="ag" style="height:26.8%"></div></div>
+          <div class="col" title="Sep 21: 81 agent · 229 total"><div class="rest" style="height:51.6%"></div><div class="ag" style="height:28.2%"></div></div>
+          <div class="col" title="Sep 22: 58 agent · 167 total"><div class="rest" style="height:38.0%"></div><div class="ag" style="height:20.2%"></div></div>
+          <div class="col" title="Sep 23: 51 agent · 148 total"><div class="rest" style="height:33.8%"></div><div class="ag" style="height:17.8%"></div></div>
+          <div class="col" title="Sep 24: 88 agent · 241 total"><div class="rest" style="height:53.3%"></div><div class="ag" style="height:30.7%"></div></div>
+          <div class="col" title="Sep 25: 92 agent · 256 total"><div class="rest" style="height:57.1%"></div><div class="ag" style="height:32.1%"></div></div>
+          <div class="col" title="Sep 26: 85 agent · 238 total"><div class="rest" style="height:53.3%"></div><div class="ag" style="height:29.6%"></div></div>
+          <div class="col" title="Sep 27: 79 agent · 221 total"><div class="rest" style="height:49.5%"></div><div class="ag" style="height:27.5%"></div></div>
+          <div class="col" title="Sep 28: 96 agent · 268 total"><div class="rest" style="height:59.9%"></div><div class="ag" style="height:33.4%"></div></div>
+          <div class="col" title="Sep 29: 103 agent · 287 total"><div class="rest" style="height:64.1%"></div><div class="ag" style="height:35.9%"></div></div>
+          <div class="col" title="Sep 30: 97 agent · 271 total"><div class="rest" style="height:60.6%"></div><div class="ag" style="height:33.8%"></div></div>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card panel">
+      <div class="t-display" style="color:var(--ink)">Agent breakdown</div>
+      <div class="leg">Which agents read your site</div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px">
+        <div><div class="ag-row"><svg class="mark" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#E8612C"/></svg><span class="ag-n">GPTBot</span><span class="ag-c">Training crawler</span><span class="ok">verified</span><span class="ag-v">612</span></div><div class="ag-b"><div style="width:100%;background:var(--accent)"></div></div></div>
+        <div><div class="ag-row"><svg class="mark" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#2A9D82"/></svg><span class="ag-n">ClaudeBot</span><span class="ag-c">Training crawler</span><span class="ok">verified</span><span class="ag-v">438</span></div><div class="ag-b"><div style="width:71.6%;background:var(--green2)"></div></div></div>
+        <div><div class="ag-row"><svg class="mark" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#6B7A8F"/></svg><span class="ag-n">PerplexityBot</span><span class="ag-c">Search</span><span class="ok">verified</span><span class="ag-v">331</span></div><div class="ag-b"><div style="width:54.1%;background:var(--slate)"></div></div></div>
+        <div><div class="ag-row"><svg class="mark" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#C98A3E"/></svg><span class="ag-n">ChatGPT</span><span class="ag-c">Assistant</span><span class="ag-v">216</span></div><div class="ag-b"><div style="width:35.3%;background:var(--amber)"></div></div></div>
+        <div><div class="ag-row"><svg class="mark" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#8E6CC7"/></svg><span class="ag-n">Claude Code</span><span class="ag-c">Coding agent</span><span class="ag-v">124</span></div><div class="ag-b"><div style="width:20.3%;background:#8E6CC7"></div></div></div>
+        <div><div class="ag-row"><svg class="mark" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#D4588F"/></svg><span class="ag-n">Googlebot</span><span class="ag-c">Search</span><span class="ag-v">86</span></div><div class="ag-b"><div style="width:14.1%;background:#D4588F"></div></div></div>
+      </div>
+    </div>
+
+    <div class="card panel">
+      <div class="t-display" style="color:var(--ink)">Top pages agents read</div>
+      <div class="leg">Where agents land on your site</div>
+      <div style="display:flex;flex-direction:column;margin-top:12px">
+        <div class="pg-row"><span class="pg-p">/docs/scoring</span><span class="pg-v">381</span></div>
+        <div class="pg-row"><span class="pg-p">/pricing</span><span class="pg-v">294</span></div>
+        <div class="pg-row"><span class="pg-p">/</span><span class="pg-v">247</span></div>
+        <div class="pg-row"><span class="pg-p">/compare</span><span class="pg-v">188</span></div>
+        <div class="pg-row"><span class="pg-p">/docs/quickstart</span><span class="pg-v">152</span></div>
+        <div class="pg-row" style="border-bottom:0"><span class="pg-p">/blog/citations</span><span class="pg-v">119</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="overflow:hidden">
+    <div class="panel" style="padding-bottom:0"><div class="t-display" style="color:var(--ink)">Recent activity</div></div>
+    <div class="act-h" style="margin-top:14px"><span>Time</span><span>Page</span><span>Visitor</span><span>Agent</span></div>
+    <div class="act-r"><span class="act-t">Sep 6, 03:52 PM</span><span class="act-p">/docs/scoring</span><span class="act-v">20.171.207.14</span><span class="act-a">GPTBot <span class="ok">✓</span></span></div>
+    <div class="act-r"><span class="act-t">Sep 6, 03:49 PM</span><span class="act-p">/pricing</span><span class="act-v">160.79.104.22</span><span class="act-a">ClaudeBot <span class="ok">✓</span></span></div>
+    <div class="act-r" style="border-bottom:0"><span class="act-t">Sep 6, 03:41 PM</span><span class="act-p">/compare</span><span class="act-v">44.221.18.3</span><span class="act-a">PerplexityBot <span class="ok">✓</span></span></div>
+  </div>
+
+</div>
+</section>

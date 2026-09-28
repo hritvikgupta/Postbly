@@ -1,0 +1,50 @@
+<template>
+  <style>
+    @font-face { font-family:"Google Sans Flex"; src:url("assets/fonts/GoogleSansFlex-400.ttf") format("truetype"); font-weight:400; font-display:block; }
+    @font-face { font-family:"Google Sans Flex"; src:url("assets/fonts/GoogleSansFlex-500.ttf") format("truetype"); font-weight:500; font-display:block; }
+
+    #root { position:relative; width:100%; height:100%; overflow:hidden;
+            font-family:"Google Sans Flex",system-ui,sans-serif; color:#16161a; }
+    .ground { position:absolute; inset:0; background:#ffffff; }
+    .mk { position:absolute; left:50%; top:50%; width:1200px; margin-left:-600px; margin-top:-150px;
+          text-align:center; }
+    .mk-logo { display:flex; align-items:center; justify-content:center; gap:16px; }
+    .mk-name { font-size:54px; font-weight:500; letter-spacing:-.025em; }
+    .mk-line { margin-top:26px; font-size:30px; line-height:1.35; color:#3f3f46; letter-spacing:-.01em; }
+    .mk-line b { font-weight:400; color:#ef4e68; }
+    .mk-url { margin-top:40px; font-size:23px; color:#71717a; }
+  </style>
+
+  <div id="root" data-composition-id="mark" data-width="1920" data-height="1080">
+    <div id="mk-ground" class="clip ground" data-start="0" data-duration="4" data-track-index="0"></div>
+    <div id="mk-body" class="clip" data-start="0" data-duration="4" data-track-index="1">
+      <div class="mk">
+        <div class="mk-logo" id="mk-logo">
+          <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#16161a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3.5 5.5 6M16 3.5 18.5 6"/><rect x="4.5" y="6" width="15" height="13" rx="6.5"/>
+            <path d="M2.5 11H4.5M19.5 11h2M2.5 15H4.5M19.5 15h2M9.5 11.5v1M14.5 11.5v1M10 16h4"/>
+          </svg>
+          <span class="mk-name">Redline AI</span>
+        </div>
+        <div class="mk-line" id="mk-line">The transcript is what the agent said.<br>
+          <b>The ledger is what it did.</b></div>
+        <div class="mk-url" id="mk-url">tryredlineai.co</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      gsap.set("#mk-logo", { opacity: 0, y: 20 });
+      gsap.set("#mk-line", { opacity: 0, y: 16 });
+      gsap.set("#mk-url",  { opacity: 0 });
+      tl.to("#mk-logo", { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.15);
+      tl.to("#mk-line", { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.62);
+      tl.to("#mk-url",  { opacity: 1, duration: 0.5, ease: "power2.out" }, 1.25);
+      tl.to({}, { duration: 4 }, 0);
+      window.__timelines["mark"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

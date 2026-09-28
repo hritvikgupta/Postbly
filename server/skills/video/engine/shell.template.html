@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Redline console</title>
+<link rel="stylesheet" href="console.css">
+<style>
+  /* App.tsx: the app IS the viewport — the rails and the main column side by
+     side, nothing around it. Authored at real pixel sizes; the video scales the
+     whole stage later with one transform. */
+  html,body { height:100%; background:var(--paper); }
+  .viewport { height:100vh; overflow:hidden; }
+</style>
+
+<div class="viewport">
+  <div class="app">
+    <!--MAIN-RAIL-->
+    <!--AGENT-RAIL-->
+    <main class="main">
+      <div class="crumbs"><!--CRUMBS--></div>
+      <!--PAGES-->
+    </main>
+  </div>
+</div>

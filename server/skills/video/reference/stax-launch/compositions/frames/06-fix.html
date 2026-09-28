@@ -1,0 +1,784 @@
+<template>
+  <style>
+/* Staged locally so the render is deterministic and never depends on the render
+   machine having these installed or reaching the network. Without this the frame
+   silently falls back to system sans and stops looking like the product. */
+@font-face{font-family:'Google Sans Flex';font-style:normal;font-weight:300 800;font-stretch:100%;font-display:block;src:url(assets/fonts/google-sans-flex-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Google Sans Flex';font-style:normal;font-weight:300 800;font-stretch:100%;font-display:block;src:url(assets/fonts/google-sans-flex-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:block;src:url(assets/fonts/ibm-plex-mono-400-latin.woff2) format('woff2');}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:block;src:url(assets/fonts/ibm-plex-mono-500-latin.woff2) format('woff2');}
+
+    #root {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      container-type: size;
+      font-family: "Google Sans Flex", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── full-bleed ground (never on #root) ── */
+    .f06-bg {
+      position: absolute;
+      inset: 0;
+      background: #fbfbfa;
+    }
+
+    .f06-stage {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* ── the console window ── */
+    .f06-win {
+      position: absolute;
+      left: 64px;
+      top: 48px;
+      width: 1792px;
+      height: 832px;
+      background: #ffffff;
+      border: 1px solid #e8e8e6;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    /* ── left rail ── */
+    .f06-rail {
+      width: 208px;
+      flex: none;
+      border-right: 1px solid #e8e8e6;
+      padding: 20px 12px;
+      display: flex;
+      flex-direction: column;
+    }
+    .f06-brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 4px 12px 14px;
+    }
+    .f06-brandname {
+      font-size: 25px;
+      font-weight: 500;
+      color: #171717;
+      letter-spacing: -0.012em;
+    }
+    .f06-brandsub {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 14px;
+      color: #6e6e6e;
+      letter-spacing: 0.06em;
+    }
+    .f06-railrule {
+      height: 1px;
+      background: #e8e8e6;
+      margin: 0 6px 12px;
+    }
+    .f06-nav {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .f06-navitem {
+      position: relative;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 21px;
+      color: #6e6e6e;
+      white-space: nowrap;
+    }
+    .f06-navitem.is-on {
+      color: #171717;
+      font-weight: 500;
+    }
+    .f06-pill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 40px;
+      border-radius: 8px;
+      background: #f2f2f0;
+      top: 168px;
+    }
+
+    /* ── the well: split stage ── */
+    .f06-well {
+      flex: 1;
+      min-width: 0;
+      padding: 32px;
+      display: flex;
+      gap: 28px;
+    }
+
+    /* ── left: the warm-navy code surface (42%) ── */
+    .f06-code {
+      width: 627px;
+      flex: none;
+      background: #181615;
+      border: 1px solid rgba(251, 251, 250, 0.14);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transform-origin: 50% 0%;
+    }
+    .f06-codebar {
+      height: 46px;
+      flex: none;
+      background: #252220;
+      border-bottom: 1px solid rgba(251, 251, 250, 0.1);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "IBM Plex Mono", monospace;
+    }
+    .f06-codefile {
+      font-size: 17px;
+      color: rgba(251, 251, 250, 0.62);
+    }
+    .f06-codescope {
+      font-size: 14px;
+      color: rgba(251, 251, 250, 0.36);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .f06-codebody {
+      flex: 1;
+      padding: 30px 22px 26px;
+      display: flex;
+      flex-direction: column;
+    }
+    .f06-codetop {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .f06-step {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 16px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(251, 251, 250, 0.42);
+    }
+    .f06-codehead {
+      margin-top: 12px;
+      font-size: 33px;
+      font-weight: 500;
+      color: #fbfbfa;
+      letter-spacing: -0.012em;
+    }
+    .f06-cmdbox {
+      margin-top: 22px;
+      background: #1f1c1b;
+      border: 1px solid rgba(251, 251, 250, 0.12);
+      border-radius: 6px;
+      padding: 16px 18px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 20px;
+      line-height: 1.9;
+      white-space: pre;
+      color: rgba(251, 251, 250, 0.58);
+    }
+    .f06-seg-key {
+      color: #e8612c;
+    }
+    .f06-seg-path {
+      color: #5db8a6;
+    }
+    .f06-caret {
+      display: inline-block;
+      width: 10px;
+      height: 21px;
+      vertical-align: -3px;
+      background: rgba(251, 251, 250, 0.82);
+    }
+    .f06-agentline {
+      margin-top: 26px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 24px;
+      color: rgba(251, 251, 250, 0.86);
+    }
+    .f06-scopelist {
+      margin-top: 16px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 19px;
+      line-height: 1.75;
+      color: rgba(251, 251, 250, 0.42);
+    }
+    .f06-codefoot {
+      flex: none;
+      padding-top: 18px;
+      border-top: 1px solid rgba(251, 251, 250, 0.1);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 16px;
+      color: rgba(251, 251, 250, 0.34);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* ── right: the task board (58%) ── */
+    .f06-board {
+      flex: 1;
+      min-width: 0;
+      background: #ffffff;
+      border: 1px solid #e8e8e6;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform-origin: 50% 0%;
+    }
+    .f06-boardhead {
+      padding: 22px 24px 18px;
+      border-bottom: 1px solid #e8e8e6;
+    }
+    .f06-boardtop {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .f06-boardtitle {
+      font-size: 30px;
+      font-weight: 500;
+      color: #171717;
+      letter-spacing: -0.012em;
+    }
+    .f06-counter {
+      margin-left: auto;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 21px;
+      color: #6e6e6e;
+    }
+    .f06-boardsub {
+      margin-top: 4px;
+      font-size: 20px;
+      color: #6e6e6e;
+    }
+    .f06-rows {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .f06-row {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: start;
+      padding: 24px 24px 20px;
+      border-bottom: 1px solid #f1f1ef;
+    }
+    .f06-cb {
+      width: 26px;
+      height: 26px;
+      margin-top: 2px;
+      padding: 0;
+      border: 2px solid #d9d9d5;
+      border-radius: 6px;
+      background: #ffffff;
+      display: grid;
+      place-items: center;
+      font: inherit;
+    }
+    .f06-check {
+      opacity: 0;
+    }
+    .f06-rowtext {
+      font-size: 26px;
+      line-height: 1.4;
+      color: #171717;
+    }
+    .f06-meta {
+      position: relative;
+      height: 28px;
+      margin-top: 6px;
+    }
+    .f06-metaline {
+      position: absolute;
+      left: 0;
+      top: 2px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 18px;
+      color: #6e6e6e;
+      white-space: nowrap;
+    }
+    .f06-carried {
+      color: #9a9a97;
+      opacity: 0;
+    }
+    .f06-done {
+      opacity: 0;
+    }
+    .f06-chip {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 15px;
+      letter-spacing: 0.1em;
+      padding: 6px 11px;
+      border-radius: 6px;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+    .f06-chip-high {
+      background: rgba(198, 69, 69, 0.1);
+      color: #b23b3b;
+    }
+    .f06-chip-med {
+      background: rgba(232, 165, 90, 0.2);
+      color: #986820;
+    }
+    .f06-boardfoot {
+      margin-top: auto;
+      padding: 18px 24px;
+      border-top: 1px solid #e8e8e6;
+      font-size: 20px;
+      color: #6e6e6e;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="06-fix"
+    data-start="0"
+    data-duration="11"
+    data-width="1920"
+    data-height="1080"
+  >
+    <div class="clip f06-bg" data-start="0" data-duration="11" data-track-index="0"></div>
+
+    <div class="clip f06-stage" data-start="0" data-duration="11" data-track-index="1">
+      <div class="f06-win" id="f06-win">
+        <!-- left rail -->
+        <div class="f06-rail">
+          <div class="f06-brand" id="f06-brand">
+            <span class="f06-brandname">Stax</span>
+            <span class="f06-brandsub">console</span>
+          </div>
+          <div class="f06-railrule"></div>
+          <div class="f06-nav">
+            <div class="f06-pill" id="f06-pill"></div>
+            <div class="f06-navitem">Overview</div>
+            <div class="f06-navitem">Metrics</div>
+            <div class="f06-navitem">Search engines</div>
+            <div class="f06-navitem">Leaderboard</div>
+            <div class="f06-navitem is-on">Fix your website</div>
+            <div class="f06-navitem">Agent traffic</div>
+            <div class="f06-navitem">Ask agent</div>
+            <div class="f06-navitem">Evals</div>
+            <div class="f06-navitem">Prompts</div>
+          </div>
+        </div>
+
+        <!-- the split stage -->
+        <div class="f06-well">
+          <!-- navy code surface -->
+          <div class="f06-code" id="f06-code">
+            <div class="f06-codebar" id="f06-codebar">
+              <span class="f06-codefile">.stax/key</span>
+              <span class="f06-codescope">scoped to one site</span>
+            </div>
+            <div class="f06-codebody" id="f06-codebody">
+              <div class="f06-codetop">
+              <div class="f06-step" id="f06-stepline">Connect · your key</div>
+              <div class="f06-codehead" id="f06-codehead">Connect your coding agent</div>
+              <div class="f06-cmdbox" id="f06-cmdbox"><span id="f06-s1"></span><span
+                  class="f06-seg-key"
+                  id="f06-s2"
+                ></span><span id="f06-s3"></span><span class="f06-seg-path" id="f06-s4"></span><span
+                  class="f06-caret"
+                  id="f06-caret"
+                ></span></div>
+              <div class="f06-agentline" id="f06-agentline">your agent · Claude Code or Codex</div>
+              <div class="f06-scopelist" id="f06-scopeline">
+                <div>· reads this site's tasks and scores</div>
+                <div>· ticks a task off, with the commit</div>
+                <div>· nothing else</div>
+              </div>
+              </div>
+              <div class="f06-codefoot" id="f06-codefoot">
+                <span>key active</span><span>4 tasks readable</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- task board -->
+          <div class="f06-board" id="f06-board">
+            <div class="f06-boardhead" id="f06-boardhead">
+              <div class="f06-boardtop">
+                <span class="f06-boardtitle">Tasks</span>
+                <span class="f06-counter" id="f06-counter">0 of 4 done</span>
+              </div>
+              <div class="f06-boardsub">Everything the latest runs said to do</div>
+            </div>
+
+            <div class="f06-rows">
+              <div class="f06-row" id="f06-row1">
+                <button class="f06-cb" id="f06-cb1">
+                  <svg
+                    class="f06-check"
+                    id="f06-ck1"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 10 10"
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m2 5.2 2 2 4-4.4" />
+                  </svg>
+                </button>
+                <div>
+                  <div class="f06-rowtext" id="f06-txt1">
+                    No comparison page for the two competitors agents pair you with
+                  </div>
+                  <div class="f06-meta">
+                    <span class="f06-metaline f06-done" id="f06-sha1"
+                      >done by the agent · a4f19c2e6b</span
+                    >
+                  </div>
+                </div>
+                <span class="f06-chip f06-chip-high" id="f06-chip1">HIGH</span>
+              </div>
+
+              <div class="f06-row" id="f06-row2">
+                <button class="f06-cb" id="f06-cb2">
+                  <svg
+                    class="f06-check"
+                    id="f06-ck2"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 10 10"
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m2 5.2 2 2 4-4.4" />
+                  </svg>
+                </button>
+                <div>
+                  <div class="f06-rowtext" id="f06-txt2">
+                    Pricing is not machine-readable, so engines quote a stale number
+                  </div>
+                  <div class="f06-meta">
+                    <span class="f06-metaline f06-done" id="f06-sha2"
+                      >done by the agent · 7c3b0d5142</span
+                    >
+                  </div>
+                </div>
+                <span class="f06-chip f06-chip-high" id="f06-chip2">HIGH</span>
+              </div>
+
+              <div class="f06-row" id="f06-row3">
+                <button class="f06-cb" id="f06-cb3">
+                  <svg
+                    class="f06-check"
+                    id="f06-ck3"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 10 10"
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m2 5.2 2 2 4-4.4" />
+                  </svg>
+                </button>
+                <div>
+                  <div class="f06-rowtext" id="f06-txt3">
+                    Docs never state which engines you support by name
+                  </div>
+                  <div class="f06-meta">
+                    <span class="f06-metaline f06-done" id="f06-sha3"
+                      >done by the agent · e91f6a4c30</span
+                    >
+                  </div>
+                </div>
+                <span class="f06-chip f06-chip-med" id="f06-chip3">MEDIUM</span>
+              </div>
+
+              <div class="f06-row" id="f06-row4">
+                <button class="f06-cb" id="f06-cb4">
+                  <svg
+                    class="f06-check"
+                    id="f06-ck4"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 10 10"
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m2 5.2 2 2 4-4.4" />
+                  </svg>
+                </button>
+                <div>
+                  <div class="f06-rowtext" id="f06-txt4">
+                    Crawlable without JavaScript · the site does not return content without JS
+                  </div>
+                  <div class="f06-meta">
+                    <span class="f06-metaline f06-carried" id="f06-carried4"
+                      >carried over from the last scoring</span
+                    >
+                    <span class="f06-metaline f06-done" id="f06-sha4"
+                      >done by the agent · 2d58bb17af</span
+                    >
+                  </div>
+                </div>
+                <span class="f06-chip f06-chip-high" id="f06-chip4">HIGH</span>
+              </div>
+            </div>
+
+            <div class="f06-boardfoot" id="f06-boardfoot">
+              A tick here and a tick through the key are the same tick.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      var q = function (id) {
+        return document.getElementById(id);
+      };
+
+      /* ── Scene 1 (0.0–1.1s): the console, the rail, the well splits ── */
+      tl.fromTo("#f06-win", { opacity: 0 }, { opacity: 1, duration: 0.28, ease: "power2.out" }, 0);
+      tl.fromTo(
+        "#f06-brand",
+        { opacity: 0, y: 6 },
+        { opacity: 1, y: 0, duration: 0.26, ease: "power2.out" },
+        0.06,
+      );
+      tl.fromTo(
+        ".f06-navitem",
+        { opacity: 0, x: -10 },
+        { opacity: 1, x: 0, duration: 0.26, ease: "power2.out", stagger: 0.035 },
+        0.1,
+      );
+      tl.fromTo(
+        "#f06-pill",
+        { opacity: 0, scaleX: 0.86 },
+        { opacity: 1, scaleX: 1, duration: 0.3, ease: "power3.out" },
+        0.34,
+      );
+      // the navy code surface draws itself in
+      tl.fromTo(
+        "#f06-code",
+        { opacity: 1, scaleY: 0.04 },
+        { scaleY: 1, duration: 0.44, ease: "power3.out" },
+        0.44,
+      );
+      // the board's hairline mat draws in beside it
+      tl.fromTo(
+        "#f06-board",
+        { opacity: 1, scaleY: 0.04 },
+        { scaleY: 1, duration: 0.42, ease: "power3.out" },
+        0.6,
+      );
+
+      /* ── Scene 2 (1.1–2.3s): the connect command types on, the agent resolves ── */
+      var codeBits = ["#f06-codebar", "#f06-stepline", "#f06-codehead"];
+      tl.fromTo(
+        codeBits,
+        { opacity: 0 },
+        { opacity: 1, duration: 0.3, ease: "power2.out", stagger: 0.08 },
+        1.2,
+      );
+      tl.fromTo(
+        "#f06-cmdbox",
+        { opacity: 0, y: 8 },
+        { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" },
+        1.45,
+      );
+      tl.fromTo(
+        "#f06-agentline",
+        { opacity: 0, y: 8 },
+        { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" },
+        3.4,
+      );
+      tl.fromTo(
+        "#f06-scopeline",
+        { opacity: 0 },
+        { opacity: 1, duration: 0.4, ease: "power2.out" },
+        3.8,
+      );
+      tl.fromTo(
+        "#f06-codefoot",
+        { opacity: 0 },
+        { opacity: 1, duration: 0.4, ease: "power2.out" },
+        4.2,
+      );
+
+      /* ── Scene 3 (2.3–4.4s): the board fills, one row at a time ── */
+      tl.fromTo(
+        "#f06-boardhead",
+        { opacity: 0, y: 8 },
+        { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" },
+        4.8,
+      );
+      var ROW_IN = [5.2, 5.65, 6.1, 6.55];
+      ROW_IN.forEach(function (t, i) {
+        tl.fromTo(
+          "#f06-row" + (i + 1),
+          { opacity: 0, y: 20 },
+          { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" },
+          t,
+        );
+      });
+      // the gate task says where it came from
+      tl.fromTo(
+        "#f06-carried4",
+        { opacity: 0 },
+        { opacity: 1, duration: 0.35, ease: "power2.out" },
+        7.0,
+      );
+
+      /* ── Scene 4 (4.4–5.5s): the agent works — rows tick, commits resolve ── */
+      var TICKS = [7.8, 8.4, 9.0, 9.6];
+      TICKS.forEach(function (t, i) {
+        var n = i + 1;
+        // state change, not a fade
+        tl.set("#f06-cb" + n, { borderColor: "#5db872", backgroundColor: "#5db872" }, t);
+        tl.fromTo(
+          "#f06-ck" + n,
+          { opacity: 0, scale: 0.45 },
+          { opacity: 1, scale: 1, duration: 0.24, ease: "back.out(2)" },
+          t,
+        );
+        tl.to("#f06-txt" + n, { color: "#6e6e6e", duration: 0.3, ease: "power1.out" }, t);
+        tl.fromTo(
+          "#f06-sha" + n,
+          { opacity: 0, x: -8 },
+          { opacity: 1, x: 0, duration: 0.22, ease: "power2.out" },
+          t + 0.04,
+        );
+      });
+      // the gate task ticks last: its severity goes from red to a struck grey
+      tl.set("#f06-carried4", { opacity: 0 }, TICKS[3]);
+      tl.set(
+        "#f06-chip4",
+        { backgroundColor: "#f2f2f0", color: "#6e6e6e", textDecoration: "line-through" },
+        TICKS[3],
+      );
+
+      /* ── Scene 5 (5.5–6.0s): the board holds; the navy surface dims a step ── */
+      tl.to("#f06-codebody", { opacity: 0.6, duration: 0.5, ease: "power2.out" }, 10.0);
+      tl.fromTo(
+        "#f06-boardfoot",
+        { opacity: 0 },
+        { opacity: 1, duration: 0.45, ease: "power2.out" },
+        10.0,
+      );
+
+      /* ── the clock: typed command, its caret, and the counter ── */
+      var KEY = "geo_4kPz9Wm2vR7tQxB1nH6sLd3yCgU8eJaF";
+      var SEGS = [
+        { text: "$ echo ", el: "f06-s1", color: "rgba(251,251,250,0.82)" },
+        { text: KEY, el: "f06-s2", color: "#e8612c" },
+        { text: "\n    > ", el: "f06-s3", color: "rgba(251,251,250,0.82)" },
+        { text: ".stax/key", el: "f06-s4", color: "#5db8a6" },
+      ];
+      var TYPE_IN = 1.6;
+      var TYPE_OUT = 3.1;
+      var TOTAL_CHARS = SEGS.reduce(function (n, s) {
+        return n + s.text.length;
+      }, 0);
+
+      var COUNTS = [
+        { t: 0, text: "0 of 4 done" },
+        { t: TICKS[0], text: "1 of 4 done" },
+        { t: TICKS[1], text: "2 of 4 done" },
+        { t: TICKS[2], text: "3 of 4 done" },
+        { t: TICKS[3], text: "4 of 4 done" },
+      ];
+
+      var segEls = SEGS.map(function (s) {
+        return q(s.el);
+      });
+      var caretEl = q("f06-caret");
+      var counterEl = q("f06-counter");
+      var lastCount = "";
+      var lastTyped = -1;
+      var BLINK_CYCLES = 11; // whole number over the 11s frame — one cycle per second
+
+      var clock = { t: 0 };
+      tl.to(
+        clock,
+        {
+          t: 11,
+          duration: 11,
+          ease: "none",
+          onUpdate: function () {
+            var t = clock.t;
+
+            // typed command — per-segment slices so the key alone carries the coral
+            var p = (t - TYPE_IN) / (TYPE_OUT - TYPE_IN);
+            p = p < 0 ? 0 : p > 1 ? 1 : p;
+            var shown = Math.floor(p * TOTAL_CHARS);
+            if (shown !== lastTyped) {
+              var left = shown;
+              for (var i = 0; i < SEGS.length; i++) {
+                var len = SEGS[i].text.length;
+                var take = left <= 0 ? 0 : left >= len ? len : left;
+                segEls[i].textContent = SEGS[i].text.slice(0, take);
+                left -= take;
+              }
+              lastTyped = shown;
+            }
+
+            // caret: colour follows the segment being typed, blink is a pure sin square wave
+            var acc = 0;
+            var color = SEGS[SEGS.length - 1].color;
+            for (var j = 0; j < SEGS.length; j++) {
+              acc += SEGS[j].text.length;
+              if (shown <= acc) {
+                color = SEGS[j].color;
+                break;
+              }
+            }
+            caretEl.style.background = color;
+            var typing = t >= TYPE_IN && t <= TYPE_OUT;
+            var visible = t >= TYPE_IN - 0.06;
+            var blink = Math.sin(t * Math.PI * 2 * (BLINK_CYCLES / 11)) > 0 ? 1 : 0;
+            caretEl.style.opacity = !visible ? "0" : typing ? "1" : String(blink);
+
+            // the counter — discrete, swapped only on a transition
+            var label = COUNTS[0].text;
+            for (var k = COUNTS.length - 1; k >= 0; k--) {
+              if (t >= COUNTS[k].t) {
+                label = COUNTS[k].text;
+                break;
+              }
+            }
+            if (label !== lastCount) {
+              counterEl.textContent = label;
+              lastCount = label;
+            }
+          },
+        },
+        0,
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["06-fix"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

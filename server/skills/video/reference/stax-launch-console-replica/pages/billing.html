@@ -1,0 +1,52 @@
+<!-- Billing — transcribed from ~/geo-console/src/pages/Billing.tsx.
+     Plan card (name, $99 / month · unlimited, status badge, renewal line,
+     cancel) then the Invoices card. One plan, one domain per account. -->
+<section class="page" data-page="billing">
+<style>
+.pg-bill { display:flex; flex-direction:column; gap:14px; max-width:820px; }
+.pg-bill .pad { padding:22px; }
+.pg-bill .lab { font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted3); }
+.pg-bill .plan-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.pg-bill .plan-n { font-size:24px; font-weight:600; letter-spacing:-.02em; color:var(--ink); }
+.pg-bill .plan-p { font-size:14.5px; line-height:1.6; color:var(--muted2); }
+.pg-bill .badge { margin-left:auto; font-size:11.5px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; padding:4px 10px; border-radius:999px; color:var(--green); background:#EAF5F1; }
+.pg-bill .note { font-size:14.5px; line-height:1.6; color:var(--muted); margin-top:14px; }
+.pg-bill .note b { color:var(--ink); }
+.pg-bill .gb { border:1px solid var(--border); background:#fff; font:inherit; font-size:14.5px; font-weight:500; padding:9px 16px; border-radius:8px; color:var(--ink3); margin-top:18px; }
+.pg-bill .sub { font-size:13.5px; color:var(--muted2); margin-top:4px; }
+.pg-bill .ih, .pg-bill .ir { display:grid; grid-template-columns:150px 110px 120px minmax(0,1fr) 90px; gap:12px; }
+.pg-bill .ih { padding:9px 0; border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); margin-top:14px; }
+.pg-bill .ir { padding:11px 0; border-bottom:1px solid var(--line-soft); font-size:14px; align-items:baseline; }
+.pg-bill .ir:last-child { border-bottom:0; }
+.pg-bill .m { font-family:var(--mono); }
+.pg-bill .paid { font-size:12px; font-weight:500; padding:2px 8px; border-radius:999px; color:var(--green); background:#EAF5F1; }
+.pg-bill .dl { color:var(--accent); text-decoration:none; font-size:13.5px; }
+</style>
+
+<div class="pg-bill">
+  <div class="card pad">
+    <div class="plan-row">
+      <div>
+        <div class="lab">Current plan</div>
+        <div style="display:flex;align-items:baseline;gap:10px;margin-top:4px">
+          <span class="plan-n">Stax</span>
+          <span class="plan-p">$99 / month · unlimited</span>
+        </div>
+      </div>
+      <span class="badge">Active</span>
+    </div>
+    <div class="note">Next renewal on <b>6 October 2026</b>.</div>
+    <button class="gb">Cancel subscription</button>
+  </div>
+
+  <div class="card pad">
+    <div class="t-display" style="color:var(--ink)">Invoices</div>
+    <div class="sub">Every charge on this account, with its PDF invoice.</div>
+    <div class="ih"><span>Date</span><span>Amount</span><span>Status</span><span>Description</span><span></span></div>
+    <div class="ir"><span>6 Sep 2026</span><span class="m">$99.00</span><span><span class="paid">Paid</span></span><span style="color:var(--muted2)">Stax · monthly · usestax.com</span><a class="dl" href="#">Invoice ↓</a></div>
+    <div class="ir"><span>6 Aug 2026</span><span class="m">$99.00</span><span><span class="paid">Paid</span></span><span style="color:var(--muted2)">Stax · monthly · usestax.com</span><a class="dl" href="#">Invoice ↓</a></div>
+    <div class="ir"><span>6 Jul 2026</span><span class="m">$99.00</span><span><span class="paid">Paid</span></span><span style="color:var(--muted2)">Stax · monthly · usestax.com</span><a class="dl" href="#">Invoice ↓</a></div>
+    <div class="ir"><span>6 Jun 2026</span><span class="m">$99.00</span><span><span class="paid">Paid</span></span><span style="color:var(--muted2)">Stax · monthly · usestax.com</span><a class="dl" href="#">Invoice ↓</a></div>
+  </div>
+</div>
+</section>

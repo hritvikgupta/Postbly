@@ -1,0 +1,625 @@
+<template>
+  <style>
+/* Staged locally so the render is deterministic and never depends on the render
+   machine having these installed or reaching the network. Without this the frame
+   silently falls back to system sans and stops looking like the product. */
+@font-face{font-family:'Google Sans Flex';font-style:normal;font-weight:300 800;font-stretch:100%;font-display:block;src:url(assets/fonts/google-sans-flex-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Google Sans Flex';font-style:normal;font-weight:300 800;font-stretch:100%;font-display:block;src:url(assets/fonts/google-sans-flex-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:block;src:url(assets/fonts/ibm-plex-mono-400-latin.woff2) format('woff2');}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:block;src:url(assets/fonts/ibm-plex-mono-500-latin.woff2) format('woff2');}
+
+    
+    
+    
+    
+
+    #root {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      container-type: size;
+      --ans-sans: "Google Sans Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --ans-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+      font-family: var(--ans-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── layers ── */
+    .answers-layer {
+      position: absolute;
+      inset: 0;
+    }
+    .answers-ground {
+      background: #fbfbfa;
+    }
+
+    /* ── the pinned prompt (inherited from Frame 1, static) ── */
+    .answers-prompt {
+      position: absolute;
+      left: 160px;
+      top: 118px;
+      width: 1600px;
+      font-size: 44px;
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: -0.018em;
+      color: #171717;
+      white-space: nowrap;
+    }
+    .answers-prompt-rule {
+      position: absolute;
+      left: 160px;
+      top: 200px;
+      width: 1600px;
+      height: 1px;
+      background: #e8e8e6;
+    }
+
+    /* ── the four engine columns ── */
+    .answers-grid {
+      position: absolute;
+      left: 160px;
+      top: 236px;
+      width: 1600px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 26px;
+    }
+    .answers-col {
+      min-width: 0;
+    }
+    .answers-mat {
+      height: 528px;
+      background: #ffffff;
+      border: 1px solid #e8e8e6;
+      border-radius: 9px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .answers-hd {
+      flex: none;
+      height: 63px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 0 18px;
+      border-bottom: 1px solid #e8e8e6;
+      background: #ffffff;
+      min-width: 0;
+    }
+    .answers-dot {
+      position: relative;
+      width: 15px;
+      height: 15px;
+      flex: none;
+      border-radius: 99px;
+      border: 2.5px solid currentColor;
+      box-sizing: border-box;
+    }
+    .answers-dot i {
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      border-radius: 99px;
+      background: currentColor;
+      display: block;
+    }
+    .answers-nm {
+      flex: none;
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: #171717;
+    }
+    .answers-ct {
+      margin-left: auto;
+      flex: none;
+      font-family: var(--ans-mono);
+      font-size: 21px;
+      color: #8a8a8a;
+    }
+
+    .answers-bd {
+      flex: 1;
+      min-height: 0;
+      padding: 20px 18px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    /* ── arriving blocks (real reflow: height 0 → its slot) ── */
+    .answers-arr {
+      height: 0;
+      overflow: hidden;
+    }
+
+    .answers-lab {
+      font-family: var(--ans-mono);
+      font-size: 17px;
+      line-height: 1.3;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #8a8a8a;
+      margin-bottom: 9px;
+    }
+    .answers-fld {
+      font-size: 20px;
+      line-height: 1.3;
+      color: #5e5e5e;
+      margin-bottom: 10px;
+    }
+    .answers-fk {
+      font-family: var(--ans-mono);
+      font-size: 16px;
+      color: #8a8a8a;
+    }
+
+    .answers-ri {
+      border-left: 2px solid #f1f1ef;
+      padding-left: 14px;
+      min-width: 0;
+    }
+    .answers-rt {
+      display: flex;
+      gap: 9px;
+      align-items: baseline;
+      min-width: 0;
+    }
+    .answers-ix {
+      flex: none;
+      font-family: var(--ans-mono);
+      font-size: 18px;
+      color: #8a8a8a;
+    }
+    .answers-tt {
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.005em;
+      color: #1f1f1f;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .answers-ru {
+      margin-top: 3px;
+      font-family: var(--ans-mono);
+      font-size: 18px;
+      line-height: 1.4;
+      color: #6e6e6e;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ── Perplexity prose ── */
+    .answers-prose {
+      font-size: 23px;
+      line-height: 1.6;
+      color: #484848;
+      margin-bottom: 10px;
+    }
+    .answers-ch {
+      display: inline;
+    }
+    .answers-cite {
+      display: inline-block;
+      font-family: var(--ans-mono);
+      font-size: 19px;
+      color: #5e5e5e;
+      background: #f4f4f3;
+      border-radius: 3px;
+      padding: 1px 5px;
+    }
+
+    /* ── the verdict ── */
+    .answers-vrule {
+      position: absolute;
+      left: 160px;
+      top: 806px;
+      width: 1600px;
+      height: 1px;
+      background: #e8e8e6;
+      transform-origin: 0% 50%;
+    }
+    .answers-verdict {
+      position: absolute;
+      left: 160px;
+      top: 830px;
+      display: inline-flex;
+      align-items: baseline;
+      min-width: 760px;
+      white-space: nowrap;
+      font-family: var(--ans-mono);
+      font-size: 34px;
+      font-weight: 400;
+      line-height: 1.3;
+      letter-spacing: 0.01em;
+      color: #e8612c;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="02-answers"
+    data-start="0"
+    data-duration="6.5"
+    data-width="1920"
+    data-height="1080"
+  >
+    <!-- ground -->
+    <div class="clip answers-layer answers-ground" data-start="0" data-duration="6.5" data-track-index="0"></div>
+
+    <!-- the prompt, inherited from Frame 1 and held exactly in place -->
+    <div class="clip answers-layer" data-start="0" data-duration="6.5" data-track-index="1">
+      <div class="answers-prompt" id="answers-prompt">Best way to audit citations an agent used to answer</div>
+      <div class="answers-prompt-rule"></div>
+    </div>
+
+    <!-- the four engines -->
+    <div class="clip answers-layer" data-start="0" data-duration="6.5" data-track-index="2">
+      <div class="answers-grid">
+        <!-- 1 · Perplexity -->
+        <div class="answers-col" style="color: #1f1f1f">
+          <div class="answers-mat">
+            <div class="answers-hd">
+              <span class="answers-dot"><i></i></span>
+              <span class="answers-nm">Perplexity</span>
+              <span class="answers-ct">0.0s</span>
+            </div>
+            <div class="answers-bd">
+              <div class="answers-prose">
+                <span class="answers-ch">Log the answer</span>
+                <span class="answers-ch">with its sources,</span>
+                <span class="answers-ch">then track how</span>
+                <span class="answers-ch">often each domain</span>
+                <span class="answers-ch">is cited.</span>
+                <span class="answers-ch">Profound <span class="answers-cite">[1]</span></span>
+                <span class="answers-ch">and Peec <span class="answers-cite">[2]</span></span>
+                <span class="answers-ch">do this across</span>
+                <span class="answers-ch">assistants.</span>
+              </div>
+              <div class="answers-arr" data-t="3.62" data-h="31">
+                <div class="answers-lab">citations · 2</div>
+              </div>
+              <div class="answers-arr" data-t="3.70" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">1</span><span class="answers-tt">Profound platform</span></div>
+                  <div class="answers-ru">tryprofound.com/platform</div>
+                </div>
+              </div>
+              <div class="answers-arr" data-t="3.86" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">2</span><span class="answers-tt">Peec AI: answer log</span></div>
+                  <div class="answers-ru">peec.ai</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2 · Exa -->
+        <div class="answers-col" style="color: #2a9d82">
+          <div class="answers-mat">
+            <div class="answers-hd">
+              <span class="answers-dot"><i></i></span>
+              <span class="answers-nm">Exa</span>
+              <span class="answers-ct">0.0s</span>
+            </div>
+            <div class="answers-bd">
+              <div class="answers-arr" data-t="2.25" data-h="31">
+                <div class="answers-lab">results · 5</div>
+              </div>
+              <div class="answers-arr" data-t="2.32" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">1</span><span class="answers-tt">Profound citations</span></div>
+                  <div class="answers-ru">tryprofound.com/citations</div>
+                </div>
+              </div>
+              <div class="answers-arr" data-t="2.52" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">2</span><span class="answers-tt">Peec AI: monitoring</span></div>
+                  <div class="answers-ru">peec.ai/product</div>
+                </div>
+              </div>
+              <div class="answers-arr" data-t="2.72" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">3</span><span class="answers-tt">Otterly.AI rankings</span></div>
+                  <div class="answers-ru">otterly.ai/features</div>
+                </div>
+              </div>
+              <div class="answers-arr" data-t="2.92" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">4</span><span class="answers-tt">Auditing AI sources</span></div>
+                  <div class="answers-ru">searchengineland.com/audit</div>
+                </div>
+              </div>
+              <div class="answers-arr" data-t="3.12" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">5</span><span class="answers-tt">Scrunch AI overview</span></div>
+                  <div class="answers-ru">scrunchai.com</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 · Parallel -->
+        <div class="answers-col" style="color: #6b7a8f">
+          <div class="answers-mat">
+            <div class="answers-hd">
+              <span class="answers-dot"><i></i></span>
+              <span class="answers-nm">Parallel</span>
+              <span class="answers-ct">0.0s</span>
+            </div>
+            <div class="answers-bd">
+              <div class="answers-arr" data-t="2.50" data-h="36">
+                <div class="answers-fld"><span class="answers-fk">search_id </span>prl_8f2a41</div>
+              </div>
+              <div class="answers-arr" data-t="2.66" data-h="31">
+                <div class="answers-lab">results · 4</div>
+              </div>
+              <div class="answers-arr" data-t="2.78" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">1</span><span class="answers-tt">AI answer monitors</span></div>
+                  <div class="answers-ru">g2.com/categories/ai-search</div>
+                </div>
+              </div>
+              <div class="answers-arr" data-t="3.02" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">2</span><span class="answers-tt">Profound overview</span></div>
+                  <div class="answers-ru">tryprofound.com</div>
+                </div>
+              </div>
+              <div class="answers-arr" data-t="3.26" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">3</span><span class="answers-tt">Peec AI plans</span></div>
+                  <div class="answers-ru">peec.ai/pricing</div>
+                </div>
+              </div>
+              <div class="answers-arr" data-t="3.50" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">4</span><span class="answers-tt">Sources behind LLMs</span></div>
+                  <div class="answers-ru">semrush.com/blog/ai-sources</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 · Tavily -->
+        <div class="answers-col" style="color: #c98a3e">
+          <div class="answers-mat">
+            <div class="answers-hd">
+              <span class="answers-dot"><i></i></span>
+              <span class="answers-nm">Tavily</span>
+              <span class="answers-ct">0.0s</span>
+            </div>
+            <div class="answers-bd">
+              <div class="answers-arr" data-t="2.35" data-h="31">
+                <div class="answers-lab">results · 5</div>
+              </div>
+              <div class="answers-arr" data-t="2.42" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">1</span><span class="answers-tt">Otterly.AI tracker</span></div>
+                  <div class="answers-ru">otterly.ai</div>
+                </div>
+              </div>
+              <div class="answers-arr" data-t="2.62" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">2</span><span class="answers-tt">Profound by domain</span></div>
+                  <div class="answers-ru">tryprofound.com/domains</div>
+                </div>
+              </div>
+              <div class="answers-arr" data-t="2.82" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">3</span><span class="answers-tt">What agents cite</span></div>
+                  <div class="answers-ru">peec.ai/blog/sources</div>
+                </div>
+              </div>
+              <div class="answers-arr" data-t="3.02" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">4</span><span class="answers-tt">Scrunch AI product</span></div>
+                  <div class="answers-ru">scrunchai.com/product</div>
+                </div>
+              </div>
+              <div class="answers-arr" data-t="3.22" data-h="78">
+                <div class="answers-ri">
+                  <div class="answers-rt"><span class="answers-ix">5</span><span class="answers-tt">Citation audits</span></div>
+                  <div class="answers-ru">reddit.com/r/SEO/citations</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- the verdict -->
+    <div class="clip answers-layer" data-start="0" data-duration="6.5" data-track-index="3">
+      <div class="answers-vrule" id="answers-vrule"></div>
+      <div class="answers-verdict"><span id="answers-verdict-text"></span></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.querySelector('[data-composition-id="02-answers"]');
+      if (!root) return;
+      var qa = function (s) {
+        return Array.prototype.slice.call(root.querySelectorAll(s));
+      };
+
+      var tl = gsap.timeline({ paused: true });
+
+      /* ── Scene 1 (0.0–0.8s) — the column mats draw in, left to right ──
+         The prompt is inherited already pinned at x=160 y=118, scale 1,
+         opacity 1 and is never touched. */
+      var mats = qa(".answers-mat");
+      mats.forEach(function (mat, i) {
+        tl.fromTo(
+          mat,
+          { clipPath: "inset(0% 100% 0% 0%)" },
+          { clipPath: "inset(0% 0% 0% 0%)", duration: 0.28, ease: "power2.out" },
+          0.05 + i * 0.15,
+        );
+      });
+
+      /* ── per-column schedule ──
+         head   : when the header resolves (Scene 2, in engine order)
+         fill   : when the column starts answering (dot fills, counter runs)
+         done   : when the response has landed (counter reaches its latency)
+         lock   : when the counter locks (Scene 4)
+         ms     : the engine's real-shaped latency */
+      var COLS = [
+        { head: 0.85, fill: 2.20, done: 4.05, lock: 4.20, ms: 2.4 },
+        { head: 1.18, fill: 2.25, done: 3.40, lock: 4.24, ms: 1.2 },
+        { head: 1.51, fill: 2.50, done: 3.90, lock: 4.32, ms: 3.1 },
+        { head: 1.84, fill: 2.35, done: 3.60, lock: 4.28, ms: 1.7 },
+      ];
+
+      var dots = qa(".answers-dot");
+      var fills = qa(".answers-dot i");
+      var names = qa(".answers-nm");
+      var counters = qa(".answers-ct");
+
+      COLS.forEach(function (c, i) {
+        /* Scene 2 — a status dot, then the engine name, then a mono counter. */
+        tl.fromTo(
+          dots[i],
+          { opacity: 0, scale: 0.4 },
+          { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" },
+          c.head,
+        );
+        tl.fromTo(
+          names[i],
+          { opacity: 0, y: 7 },
+          { opacity: 1, y: 0, duration: 0.32, ease: "power2.out" },
+          c.head + 0.06,
+        );
+        tl.fromTo(
+          counters[i],
+          { opacity: 0 },
+          { opacity: 1, duration: 0.28, ease: "none" },
+          c.head + 0.14,
+        );
+
+        /* The dot starts hollow and FILLS as its column begins. */
+        tl.fromTo(
+          fills[i],
+          { scale: 0 },
+          { scale: 1, duration: 0.3, ease: "power2.out" },
+          c.fill,
+        );
+
+        /* The mono counter runs while the column answers. */
+        var tick = { v: 0 };
+        var el = counters[i];
+        tl.fromTo(
+          tick,
+          { v: 0 },
+          {
+            v: c.ms,
+            duration: c.done - c.fill,
+            ease: "none",
+            onUpdate: function () {
+              el.textContent = tick.v.toFixed(1) + "s";
+            },
+          },
+          c.fill,
+        );
+
+        /* Scene 4 — the counter locks. */
+        tl.set(el, { color: "#6e6e6e" }, c.lock);
+        tl.fromTo(el, { opacity: 0.5 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, c.lock);
+      });
+
+      /* ── Scene 3 (2.2–4.2s) — four different shapes of answer ──
+         Perplexity writes prose, chunk by chunk, with its inline citation
+         chips; the other three grow a numbered result list, and the column
+         layout really reflows as each row takes its slot. */
+      var chunks = qa(".answers-ch");
+      chunks.forEach(function (ch, i) {
+        tl.fromTo(
+          ch,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.24, ease: "power1.out" },
+          2.25 + i * 0.145,
+        );
+      });
+
+      qa(".answers-arr").forEach(function (row) {
+        var t = parseFloat(row.getAttribute("data-t"));
+        var h = parseFloat(row.getAttribute("data-h"));
+        tl.fromTo(
+          row,
+          { height: 0, opacity: 0 },
+          { height: h, opacity: 1, duration: 0.34, ease: "power2.out" },
+          t,
+        );
+        if (row.firstElementChild) {
+          tl.fromTo(
+            row.firstElementChild,
+            { x: -10 },
+            { x: 0, duration: 0.34, ease: "power2.out" },
+            t,
+          );
+        }
+      });
+
+      /* ── Scene 4 (4.2–5.3s) — a hairline draws across all four, then the
+         verdict resolves under it one segment at a time (hard cuts). ── */
+      tl.fromTo(
+        "#answers-vrule",
+        { scaleX: 0, transformOrigin: "0% 50%" },
+        { scaleX: 1, transformOrigin: "0% 50%", duration: 0.36, ease: "power2.out" },
+        4.4,
+      );
+
+      var SEQUENCE = [
+        { t: 0.0, text: "" },
+        { t: 4.8, text: "you: not named" },
+        { t: 5.05, text: "you: not named · 0 of 4" },
+        { t: 5.3, text: "you: not named · 0 of 4 · 0% SOV" },
+      ];
+      function textAt(time) {
+        for (var i = SEQUENCE.length - 1; i >= 0; i--) {
+          if (time >= SEQUENCE[i].t) return SEQUENCE[i].text;
+        }
+        return "";
+      }
+      var verdictEl = root.querySelector("#answers-verdict-text");
+      var driver = { t: 0 };
+      var lastText = null;
+      tl.fromTo(
+        driver,
+        { t: 0 },
+        {
+          t: 6,
+          duration: 6,
+          ease: "none",
+          onUpdate: function () {
+            var next = textAt(driver.t);
+            if (next !== lastText) {
+              verdictEl.textContent = next;
+              lastText = next;
+            }
+          },
+        },
+        0,
+      );
+
+      /* ── Scene 5 (5.3–6.0s) — held. The dots stay lit, the verdict reads. ── */
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["02-answers"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

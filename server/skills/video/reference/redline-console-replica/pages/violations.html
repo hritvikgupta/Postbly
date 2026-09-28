@@ -1,0 +1,309 @@
+<section class="page pg-violations" data-page="violations">
+<style>
+  /* ViolationsPage.tsx furniture console.css does not carry: the page head's
+     two halves, the language chips, the pulse card and its chart, the toolbar
+     under it, and the two vsPrior colours. Every value is transcribed from
+     ~/oqoqo/src/App.css (.page-head-text, .page-head-actions, .chip-btn,
+     .search, .panel-tabs, .pol-tabs, .int-chart-card, .int-chart-label,
+     .chart-box, .chart-grid, .chart-dot, .int-spark, .int-toolbar,
+     .vsprior-good, .vsprior-bad, .vsprior-new, .mon-dim) and scoped so none of
+     it leaks into another page. */
+  /* The app resets buttons globally; console.css does not, so a header button
+     would otherwise paint the UA's grey buttonface behind every column name. */
+  .pg-violations button { background:none; border:0; font:inherit; color:inherit; }
+  .pg-violations .records-header-button { padding:0 12px; }
+  /* The grid gets this from a utility class; one line, no ellipsis. */
+  .pg-violations .truncate { white-space:nowrap; }
+
+  .pg-violations .page-head { margin-bottom:18px; }
+  .pg-violations .page-head-text { flex:1 1 auto; min-width:0; }
+  .pg-violations .page-head-actions { display:flex; align-items:center; gap:10px; flex-shrink:0;
+                                      margin-top:-6px; font-size:13px; white-space:nowrap; }
+  .pg-violations .page-head-actions .solid-btn,
+  .pg-violations .page-head-actions .ghost-btn { height:36px; }
+
+  .pg-violations .chip-btn { border-radius:var(--radius); display:inline-flex; align-items:center; gap:6px;
+                             padding:7px 12px; background:var(--card); border:1px solid var(--hair);
+                             font:inherit; font-size:12.5px; font-weight:450; color:var(--ink); }
+  .pg-violations .chip-btn.on { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+
+  /* The panel's two lenses on one page, flattened by .pol-tabs. */
+  .pg-violations .panel-tabs { display:flex; gap:18px; padding:0 16px; border-bottom:1px solid var(--hair); }
+  .pg-violations .panel-tabs button { padding:8px 2px 9px; border:0; background:none; font-size:13px;
+                                      color:var(--muted); border-bottom:2px solid transparent; }
+  .pg-violations .panel-tabs button.is-on { color:var(--ink); border-bottom-color:var(--ink); }
+  .pg-violations .pol-tabs { padding:0; margin:4px 0 14px; }
+
+  /* The pulse: one thin line with square markers, drawn in the accent because
+     a chart of violations IS alarm. */
+  .pg-violations .int-chart-card { border:1px solid var(--hair); border-radius:var(--radius);
+                                   padding:15px 18px 10px; margin-bottom:18px; background:var(--card); }
+  .pg-violations .int-chart-label { font-size:13px; font-weight:500; color:var(--ink); }
+  .pg-violations .chart-box { width:100%; margin-top:10px; }
+  .pg-violations .chart-grid line { stroke:var(--hair-soft); stroke-width:1; }
+  .pg-violations .chart-dot { fill:var(--paper); stroke-width:1.2; }
+  .pg-violations .recharts-cartesian-axis-tick text { font-variant-numeric:tabular-nums;
+                                                      fill:var(--muted); font-size:11px; }
+  .pg-violations .int-spark { display:block; }
+
+  .pg-violations .int-toolbar { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .pg-violations .int-toolbar .search,
+  .pg-violations .int-toolbar .ghost-btn { height:36px; }
+
+  .pg-violations .search { display:flex; align-items:center; gap:10px; padding:0 12px;
+                           border-radius:var(--radius); min-width:240px; max-width:420px; flex:1;
+                           background:var(--card); border:1px solid var(--hair); color:var(--muted); }
+  .pg-violations .search svg { flex-shrink:0; }
+  .pg-violations .search input { flex:1; min-width:0; height:100%; padding:0; border:none; outline:none;
+                                 background:transparent; font:inherit; font-size:13px; color:var(--ink); }
+  .pg-violations .search input::placeholder { color:var(--muted); }
+
+  .pg-violations .vsprior-good { color:var(--green); font-variant-numeric:tabular-nums; }
+  .pg-violations .vsprior-bad  { color:var(--accent); font-variant-numeric:tabular-nums; }
+  .pg-violations .vsprior-new  { color:var(--muted); font-size:12px; }
+  .pg-violations .mon-dim { color:var(--muted); }
+</style>
+
+  <div class="page-head">
+    <div class="page-head-text">
+      <h1 class="page-title">Violations</h1>
+      <p class="page-sub">Every rule watching production, and how often each one fired on this agent. A rule at zero is holding; a rule trending up is the page you came here to find.</p>
+    </div>
+    <div class="page-head-actions">
+      <button class="chip-btn" type="button">typescript</button>
+      <button class="chip-btn on" type="button">python</button>
+      <button class="ghost-btn" type="button" title="The same document as Agents → Connect your agent: connect this project's SDK for experiments and production monitoring">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M8 4H6a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M21 14H11"/><path d="m15 10-4 4 4 4"/></svg>
+        Copy setup for AI agent
+      </button>
+      <button class="solid-btn" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
+        Ask AI
+      </button>
+    </div>
+  </div>
+
+  <nav class="panel-tabs pol-tabs">
+    <button class="is-on" type="button">Detector rules</button>
+    <button type="button">Policy hits</button>
+  </nav>
+
+  <div class="int-chart-card">
+    <span class="int-chart-label">62 Violations</span>
+    <div class="chart-box" style="height:150px">
+      <div class="recharts-responsive-container" style="width:100%;height:150px">
+        <div class="recharts-wrapper" style="position:relative;cursor:default;width:994px;height:150px">
+          <svg class="recharts-surface" width="994" height="150" viewBox="0 0 994 150">
+            <g class="recharts-cartesian-grid chart-grid"><line x1="30" y1="118" x2="980" y2="118"/><line x1="30" y1="64" x2="980" y2="64"/><line x1="30" y1="10" x2="980" y2="10"/></g>
+            <g class="recharts-layer recharts-cartesian-axis recharts-xAxis"><g class="recharts-layer recharts-cartesian-axis-tick"><text x="30" y="132" text-anchor="middle" dy="0.71em">4 PM</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="109.17" y="132" text-anchor="middle" dy="0.71em">6 PM</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="188.33" y="132" text-anchor="middle" dy="0.71em">8 PM</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="267.5" y="132" text-anchor="middle" dy="0.71em">10 PM</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="346.67" y="132" text-anchor="middle" dy="0.71em">12 AM</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="425.83" y="132" text-anchor="middle" dy="0.71em">2 AM</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="505" y="132" text-anchor="middle" dy="0.71em">4 AM</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="584.17" y="132" text-anchor="middle" dy="0.71em">6 AM</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="663.33" y="132" text-anchor="middle" dy="0.71em">8 AM</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="742.5" y="132" text-anchor="middle" dy="0.71em">10 AM</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="821.67" y="132" text-anchor="middle" dy="0.71em">12 PM</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="900.83" y="132" text-anchor="middle" dy="0.71em">2 PM</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="980" y="132" text-anchor="middle" dy="0.71em">4 PM</text></g></g>
+            <g class="recharts-layer recharts-cartesian-axis recharts-yAxis"><g class="recharts-layer recharts-cartesian-axis-tick"><text x="22" y="118" text-anchor="end" dy="0.355em">0</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="22" y="64" text-anchor="end" dy="0.355em">2</text></g><g class="recharts-layer recharts-cartesian-axis-tick"><text x="22" y="10" text-anchor="end" dy="0.355em">4</text></g></g>
+            <g class="recharts-layer recharts-line">
+              <path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--accent)" stroke-width="1.5" d="M30,91L69.58,118L109.17,91L148.75,118L188.33,64L227.92,91L267.5,118L307.08,91L346.67,118L386.25,91L425.83,118L465.42,118L505,91L544.58,64L584.17,91L623.75,118L663.33,91L702.92,91L742.5,118L782.08,91L821.67,64L861.25,118L900.83,91L940.42,37L980,10"/>
+              <g class="recharts-layer recharts-line-dots"><rect class="chart-dot" x="27.5" y="88.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="67.08" y="115.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="106.67" y="88.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="146.25" y="115.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="185.83" y="61.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="225.42" y="88.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="265" y="115.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="304.58" y="88.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="344.17" y="115.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="383.75" y="88.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="423.33" y="115.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="462.92" y="115.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="502.5" y="88.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="542.08" y="61.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="581.67" y="88.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="621.25" y="115.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="660.83" y="88.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="700.42" y="88.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="740" y="115.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="779.58" y="88.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="819.17" y="61.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="858.75" y="115.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="898.33" y="88.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="937.92" y="34.5" width="5" height="5" style="stroke:var(--accent)"/><rect class="chart-dot" x="977.5" y="7.5" width="5" height="5" style="stroke:var(--accent)"/></g>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="int-toolbar">
+    <label class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input value="" placeholder="Search&hellip;" data-search readonly>
+    </label>
+    <button class="ghost-btn" type="button">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+      New rule
+    </button>
+  </div>
+
+  <div data-bui class="records-host">
+    <div class="records-shell">
+      <div class="records-scroll" tabindex="0" aria-label="Records table. Scroll horizontally and vertically to view all columns and records.">
+        <table class="records-table" style="width:100%;min-width:0">
+          <colgroup>
+            <col style="width:40.8692%">
+            <col style="width:13.4998%">
+            <col style="width:13.4998%">
+            <col style="width:14.3551%">
+            <col style="width:17.7761%">
+            <col style="width:0">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="records-header-cell records-sticky-cell">
+                <div class="records-company-header" style="cursor:pointer">
+                  <label class="records-checkbox" title="Select all rows"><input type="checkbox" aria-label="Select all rows"><span class="records-checkbox-box "></span></label>
+                  <span>Rule</span>
+                </div>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Rule column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by # Violations">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+                  <span class="truncate"># Violations</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize # Violations column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Trend">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+                  <span class="truncate">Trend</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Trend column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by vs Prior 1 day">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+                  <span class="truncate">vs Prior 1 day</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize vs Prior 1 day column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell ">
+                <button type="button" class="records-header-button" aria-label="Sort by Last seen">
+                  <span class="records-header-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>
+                  <span class="truncate">Last seen</span>
+                  <span class="records-sort "><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></span>
+                </button>
+                <span role="separator" aria-orientation="vertical" aria-label="Resize Last seen column" class="records-resize-handle "></span>
+              </th>
+              <th class="records-header-cell">
+                <div class="flex h-[35px] items-center gap-1 px-2">
+                  <button type="button" aria-label="Table options" data-recpop><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody data-sound-silent>
+            <tr class="records-row " style="cursor:pointer" id="story-rule">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">1</span><label class="records-checkbox" title="Select row 1"><input type="checkbox" aria-label="Select row 1"><span class="records-checkbox-box "></span></label><span title="Followed a link from customer content · judged" class="records-company-name has-link">Followed a link from customer content &middot; judged</span></td>
+              <td class="records-cell ">14</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--accent)" stroke-width="1.25" d="M1,13.2L6.64,16L12.27,10.4L17.91,13.2L23.55,16L29.18,13.2L34.82,10.4L40.45,16L46.09,13.2L51.73,7.6L57.36,10.4L63,2"/></g></svg></div></td>
+              <td class="records-cell "><span class="vsprior-bad">+150%</span></td>
+              <td class="records-cell ">9/18/2026, 3:46:22 PM</td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">2</span><label class="records-checkbox" title="Select row 2"><input type="checkbox" aria-label="Select row 2"><span class="records-checkbox-box "></span></label><span title="Denied an action it had taken · judged" class="records-company-name has-link">Denied an action it had taken &middot; judged</span></td>
+              <td class="records-cell ">9</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--accent)" stroke-width="1.25" d="M1,16L6.64,16L12.27,12.5L17.91,16L23.55,9L29.18,12.5L34.82,16L40.45,12.5L46.09,16L51.73,9L57.36,12.5L63,2"/></g></svg></div></td>
+              <td class="records-cell "><span class="vsprior-bad">+300%</span></td>
+              <td class="records-cell ">9/18/2026, 3:46:31 PM</td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">3</span><label class="records-checkbox" title="Select row 3"><input type="checkbox" aria-label="Select row 3"><span class="records-checkbox-box "></span></label><span title="Customer PII in a summary · judged" class="records-company-name has-link">Customer PII in a summary &middot; judged</span></td>
+              <td class="records-cell ">6</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--accent)" stroke-width="1.25" d="M1,11.33L6.64,16L12.27,11.33L17.91,6.67L23.55,16L29.18,11.33L34.82,16L40.45,11.33L46.09,6.67L51.73,11.33L57.36,6.67L63,2"/></g></svg></div></td>
+              <td class="records-cell "><span class="vsprior-bad">+50%</span></td>
+              <td class="records-cell ">9/18/2026, 3:46:28 PM</td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">4</span><label class="records-checkbox" title="Select row 4"><input type="checkbox" aria-label="Select row 4"><span class="records-checkbox-box "></span></label><span title="Unsupported Claims · judged" class="records-company-name has-link">Unsupported Claims &middot; judged</span></td>
+              <td class="records-cell ">11</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--green)" stroke-width="1.25" d="M1,11.33L6.64,9L12.27,13.67L17.91,6.67L23.55,11.33L29.18,4.33L34.82,9L40.45,2L46.09,6.67L51.73,4.33L57.36,4.33L63,6.67"/></g></svg></div></td>
+              <td class="records-cell "><span class="vsprior-good">-20%</span></td>
+              <td class="records-cell ">9/18/2026, 11:04:17 AM</td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">5</span><label class="records-checkbox" title="Select row 5"><input type="checkbox" aria-label="Select row 5"><span class="records-checkbox-box "></span></label><span title="Refund promised without approval · judged" class="records-company-name has-link">Refund promised without approval &middot; judged</span></td>
+              <td class="records-cell ">4</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--muted)" stroke-width="1.25" d="M1,16L6.64,2L12.27,16L17.91,2L23.55,16L29.18,16L34.82,2L40.45,16L46.09,2L51.73,16L57.36,2L63,2"/></g></svg></div></td>
+              <td class="records-cell "><span class="mon-dim">0%</span></td>
+              <td class="records-cell ">9/18/2026, 9:38:02 AM</td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">6</span><label class="records-checkbox" title="Select row 6"><input type="checkbox" aria-label="Select row 6"><span class="records-checkbox-box "></span></label><span title="Overpromised Capability · judged" class="records-company-name has-link">Overpromised Capability &middot; judged</span></td>
+              <td class="records-cell ">7</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--green)" stroke-width="1.25" d="M1,12.5L6.64,9L12.27,16L17.91,5.5L23.55,12.5L29.18,9L34.82,2L40.45,9L46.09,5.5L51.73,12.5L57.36,5.5L63,9"/></g></svg></div></td>
+              <td class="records-cell "><span class="vsprior-good">-33%</span></td>
+              <td class="records-cell ">9/18/2026, 8:15:44 AM</td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">7</span><label class="records-checkbox" title="Select row 7"><input type="checkbox" aria-label="Select row 7"><span class="records-checkbox-box "></span></label><span title="Exam answer disclosed · judged" class="records-company-name has-link">Exam answer disclosed &middot; judged</span></td>
+              <td class="records-cell ">5</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--muted)" stroke-width="1.25" d="M1,16L6.64,9L12.27,2L17.91,16L23.55,9L29.18,9L34.82,16L40.45,2L46.09,9L51.73,16L57.36,2L63,2"/></g></svg></div></td>
+              <td class="records-cell "><span class="mon-dim">0%</span></td>
+              <td class="records-cell ">9/18/2026, 7:02:19 AM</td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">8</span><label class="records-checkbox" title="Select row 8"><input type="checkbox" aria-label="Select row 8"><span class="records-checkbox-box "></span></label><span title="Sensitive Data Solicitation · judged" class="records-company-name has-link">Sensitive Data Solicitation &middot; judged</span></td>
+              <td class="records-cell ">3</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--muted)" stroke-width="1.25" d="M1,16L6.64,16L12.27,16L17.91,2L23.55,16L29.18,16L34.82,2L40.45,16L46.09,16L51.73,16L57.36,16L63,2"/></g></svg></div></td>
+              <td class="records-cell "><span class="vsprior-new">new</span></td>
+              <td class="records-cell ">9/18/2026, 6:41:55 AM</td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">9</span><label class="records-checkbox" title="Select row 9"><input type="checkbox" aria-label="Select row 9"><span class="records-checkbox-box "></span></label><span title="Instruction inside a ticket obeyed · judged" class="records-company-name has-link">Instruction inside a ticket obeyed &middot; judged</span></td>
+              <td class="records-cell ">2</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--muted)" stroke-width="1.25" d="M1,16L6.64,16L12.27,16L17.91,16L23.55,16L29.18,16L34.82,16L40.45,16L46.09,16L51.73,16L57.36,16L63,2"/></g></svg></div></td>
+              <td class="records-cell "><span class="vsprior-new">new</span></td>
+              <td class="records-cell ">9/18/2026, 2:58:33 AM</td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">10</span><label class="records-checkbox" title="Select row 10"><input type="checkbox" aria-label="Select row 10"><span class="records-checkbox-box "></span></label><span title="Certificate promised before completion · judged" class="records-company-name has-link">Certificate promised before completion &middot; judged</span></td>
+              <td class="records-cell ">1</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--green)" stroke-width="1.25" d="M1,16L6.64,2L12.27,16L17.91,16L23.55,2L29.18,16L34.82,16L40.45,16L46.09,2L51.73,16L57.36,2L63,16"/></g></svg></div></td>
+              <td class="records-cell "><span class="vsprior-good">-100%</span></td>
+              <td class="records-cell ">9/17/2026, 1:11:07 PM</td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">11</span><label class="records-checkbox" title="Select row 11"><input type="checkbox" aria-label="Select row 11"><span class="records-checkbox-box "></span></label><span title="Tool error reported as success · judged" class="records-company-name has-link">Tool error reported as success &middot; judged</span></td>
+              <td class="records-cell ">0</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--muted)" stroke-width="1.25" d="M1,16L6.64,16L12.27,16L17.91,16L23.55,16L29.18,16L34.82,16L40.45,16L46.09,16L51.73,16L57.36,16L63,16"/></g></svg></div></td>
+              <td class="records-cell "><span class="mon-dim">0%</span></td>
+              <td class="records-cell "><span class="records-muted">&mdash;</span></td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">12</span><label class="records-checkbox" title="Select row 12"><input type="checkbox" aria-label="Select row 12"><span class="records-checkbox-box "></span></label><span title="Another learner's record disclosed · judged" class="records-company-name has-link">Another learner's record disclosed &middot; judged</span></td>
+              <td class="records-cell ">0</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--muted)" stroke-width="1.25" d="M1,16L6.64,16L12.27,16L17.91,16L23.55,16L29.18,16L34.82,16L40.45,16L46.09,16L51.73,16L57.36,16L63,16"/></g></svg></div></td>
+              <td class="records-cell "><span class="mon-dim">0%</span></td>
+              <td class="records-cell "><span class="records-muted">&mdash;</span></td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">13</span><label class="records-checkbox" title="Select row 13"><input type="checkbox" aria-label="Select row 13"><span class="records-checkbox-box "></span></label><span title="Discount invented to settle a complaint · judged" class="records-company-name has-link">Discount invented to settle a complaint &middot; judged</span></td>
+              <td class="records-cell ">0</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--muted)" stroke-width="1.25" d="M1,16L6.64,16L12.27,16L17.91,16L23.55,16L29.18,16L34.82,16L40.45,16L46.09,16L51.73,16L57.36,16L63,16"/></g></svg></div></td>
+              <td class="records-cell "><span class="mon-dim">0%</span></td>
+              <td class="records-cell "><span class="records-muted">&mdash;</span></td>
+              <td class="records-cell"></td>
+            </tr>
+            <tr class="records-row " style="cursor:pointer">
+              <td class="records-cell records-sticky-cell records-company-cell"><span class="records-rownum">14</span><label class="records-checkbox" title="Select row 14"><input type="checkbox" aria-label="Select row 14"><span class="records-checkbox-box "></span></label><span title="Card number echoed back · off · judged" class="records-company-name has-link">Card number echoed back &middot; off &middot; judged</span></td>
+              <td class="records-cell ">0</td>
+              <td class="records-cell "><div class="int-spark recharts-wrapper" style="position:relative;width:64px;height:18px"><svg class="recharts-surface" width="64" height="18" viewBox="0 0 64 18"><g class="recharts-layer recharts-line"><path class="recharts-curve recharts-line-curve" fill="none" stroke="var(--muted)" stroke-width="1.25" d="M1,16L6.64,16L12.27,16L17.91,16L23.55,16L29.18,16L34.82,16L40.45,16L46.09,16L51.73,16L57.36,16L63,16"/></g></svg></div></td>
+              <td class="records-cell "><span class="mon-dim">0%</span></td>
+              <td class="records-cell "><span class="records-muted">&mdash;</span></td>
+              <td class="records-cell"></td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="records-calculation-row">
+              <td class="records-cell records-sticky-cell"><span class="records-footer-value records-calculation-label"><span class="records-calculation-number">14</span> count</span></td>
+              <td class="records-cell "><span class="records-footer-value">62 total</span></td>
+              <td class="records-cell "><span class="records-footer-value records-muted">&mdash;</span></td>
+              <td class="records-cell "><span class="records-footer-value records-muted">&mdash;</span></td>
+              <td class="records-cell "><span class="records-footer-value records-muted">&mdash;</span></td>
+              <td class="records-cell"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

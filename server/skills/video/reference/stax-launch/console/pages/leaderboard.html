@@ -1,0 +1,132 @@
+<!-- Category leaderboard — transcribed from ~/geo-console/src/pages/Leaderboard.tsx
+     Category card → four stat cards → tabs → BoardTable (COLS verbatim).
+     Deviation, noted: the real Favicon component loads google s2 favicons over
+     the network and hides them on error. A video render is offline, so the real
+     component would render nothing; these are inline placeholders instead. -->
+<section class="page" data-page="leaderboard">
+<style>
+.pg-lb { display:flex; flex-direction:column; gap:16px; }
+.pg-lb .cat { padding:20px 22px; display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+.pg-lb .cat-l { flex:1 1 420px; min-width:0; }
+.pg-lb .cat-k { font-size:13.5px; line-height:1.55; color:var(--muted3); }
+.pg-lb .cat-n { font-size:22px; font-weight:500; color:var(--ink); margin-top:2px; }
+.pg-lb .cat-d { font-size:14.5px; line-height:1.6; color:var(--muted); margin-top:4px; }
+.pg-lb .cat-m { font-size:13.5px; line-height:1.55; color:var(--muted3); margin-top:8px; }
+.pg-lb .cat-b { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pg-lb .gb { border:1px solid var(--border); background:#fff; font:inherit; font-size:14.5px; font-weight:500; padding:8px 14px; border-radius:8px; color:var(--ink3); text-decoration:none; white-space:nowrap; }
+.pg-lb .pb { border:0; background:var(--ink2); color:#fff; font:inherit; font-size:14.5px; font-weight:500; padding:8px 16px; border-radius:8px; white-space:nowrap; }
+
+.pg-lb .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+.pg-lb .st { padding:16px 18px; }
+.pg-lb .st-l { font-size:13.5px; line-height:1.55; color:var(--muted2); }
+.pg-lb .st-v { font-family:var(--mono); font-size:30px; color:var(--ink); margin-top:8px; }
+.pg-lb .st-n { font-size:13.5px; line-height:1.55; color:var(--muted3); margin-top:4px; }
+
+.pg-lb .tabs { display:flex; border-bottom:1px solid var(--line); }
+.pg-lb .tb { flex:1 1 0; min-width:0; border:0; border-bottom:2px solid transparent; background:transparent; font:inherit; color:inherit; text-align:left; padding:10px 16px 9px; display:flex; flex-direction:column; gap:3px; }
+.pg-lb .tb.on { border-bottom-color:var(--accent); background:var(--surface-alt); }
+.pg-lb .tb-l { font-size:14.5px; font-weight:400; color:var(--ink); }
+.pg-lb .tb.on .tb-l { font-weight:500; }
+.pg-lb .tb-n { font-size:12.5px; color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pg-lb .note { padding:12px 20px; font-size:13.5px; line-height:1.55; color:var(--muted3); }
+
+.pg-lb .bh, .pg-lb .br { display:grid; grid-template-columns:56px minmax(0,1fr) 190px 92px 84px 104px 60px; gap:16px; }
+.pg-lb .bh { padding:10px 20px; background:var(--surface-alt); border-bottom:1px solid var(--line); font-size:13px; font-weight:500; color:var(--muted2); }
+.pg-lb .br { align-items:center; padding:11px 20px; border-bottom:1px solid var(--line-soft); }
+.pg-lb .br.mine { background:var(--accent-soft); }
+.pg-lb .rk { font-family:var(--mono); font-size:14.5px; color:var(--ink2); }
+.pg-lb .br.mine .rk { color:var(--accent); }
+.pg-lb .site { display:flex; align-items:center; gap:9px; min-width:0; }
+.pg-lb .fav { flex:none; border-radius:3px; display:block; width:16px; height:16px; }
+.pg-lb .dom { font-family:var(--mono); font-size:14px; color:var(--ink); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pg-lb .you { font-size:13.5px; color:var(--accent); font-weight:500; }
+.pg-lb .comp { font-size:13.5px; color:var(--muted3); border:1px solid var(--line); border-radius:4px; padding:0 6px; }
+.pg-lb .vis { display:flex; align-items:center; gap:10px; }
+.pg-lb .vis-n { font-family:var(--mono); font-size:13.5px; color:var(--ink2); width:24px; text-align:right; flex:none; }
+.pg-lb .bar { flex:1; height:6px; background:var(--track); border-radius:3px; }
+.pg-lb .bar span { display:block; height:100%; border-radius:3px; }
+.pg-lb .cell { font-family:var(--mono); font-size:13.5px; color:var(--muted); }
+.pg-lb .dl { font-family:var(--mono); font-size:12.5px; }
+.pg-lb .up { color:var(--green); } .pg-lb .dn { color:var(--red); } .pg-lb .fl { color:var(--faint); }
+</style>
+
+<div class="pg-lb">
+
+  <div class="card cat">
+    <div class="cat-l">
+      <div class="cat-k">Your category</div>
+      <div class="cat-n">AI search visibility tools</div>
+      <div class="cat-d">Software that measures how AI assistants describe, compare and cite a company, and what to change so they pick it.</div>
+      <div class="cat-m">Ranked Sep 6, 02:10 PM · 18 neutral questions · 72 answers from Perplexity, Exa, Parallel, Tavily · re-ranked weekly</div>
+    </div>
+    <div class="cat-b">
+      <button class="gb">Copy public link</button>
+      <a class="gb" href="#">Open ↗</a>
+      <button class="pb">Rank again</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="card st"><div class="st-l">Your rank</div><div class="st-v">#4</div><div class="st-n">of 7 companies</div></div>
+    <div class="card st"><div class="st-l">Visibility</div><div class="st-v">41</div><div class="st-n">out of 100</div></div>
+    <div class="card st"><div class="st-l">Returned in</div><div class="st-v">46%</div><div class="st-n">of answers</div></div>
+    <div class="card st"><div class="st-l">Top 3 in</div><div class="st-v">29%</div><div class="st-n">of answers</div></div>
+  </div>
+
+  <div class="card" style="overflow:hidden">
+    <div class="tabs">
+      <button class="tb on"><span class="tb-l">Who leads</span><span class="tb-n">7 companies ranked</span></button>
+      <button class="tb"><span class="tb-l">Platforms and sources</span><span class="tb-n">5 sites the engines lean on</span></button>
+      <button class="tb"><span class="tb-l">Questions</span><span class="tb-n">18 neutral questions</span></button>
+    </div>
+
+    <div class="note">Companies selling in AI search visibility tools. Visibility blends how often a site is returned (60%) with how often it is in the first three (40%), across every engine and question.</div>
+
+    <div class="bh"><span>Rank</span><span>Site</span><span>Visibility</span><span>Returned</span><span>Top 3</span><span>Avg position</span><span>Move</span></div>
+
+    <div class="br">
+      <span class="rk">#1</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#2F5FD0"/></svg><a class="dom" href="#">northpeak.io</a><span class="comp">competitor</span></span>
+      <span class="vis"><span class="vis-n">62</span><span class="bar"><span style="width:100%;background:var(--green)"></span></span></span>
+      <span class="cell">68%</span><span class="cell">51%</span><span class="cell">2.1</span><span class="dl fl">—</span>
+    </div>
+    <div class="br">
+      <span class="rk">#2</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#1F1F1F"/></svg><a class="dom" href="#">profound.so</a><span class="comp">competitor</span></span>
+      <span class="vis"><span class="vis-n">55</span><span class="bar"><span style="width:88.7%;background:var(--green)"></span></span></span>
+      <span class="cell">61%</span><span class="cell">44%</span><span class="cell">2.4</span><span class="dl up">▲1</span>
+    </div>
+    <div class="br">
+      <span class="rk">#3</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#2A9D82"/></svg><a class="dom" href="#">peec.ai</a><span class="comp">competitor</span></span>
+      <span class="vis"><span class="vis-n">44</span><span class="bar"><span style="width:71%;background:var(--green)"></span></span></span>
+      <span class="cell">50%</span><span class="cell">33%</span><span class="cell">2.9</span><span class="dl dn">▼1</span>
+    </div>
+    <div class="br mine">
+      <span class="rk">#4</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#E8612C"/></svg><a class="dom" href="#">usestax.com</a><span class="you">you</span></span>
+      <span class="vis"><span class="vis-n">41</span><span class="bar"><span style="width:66.1%;background:var(--accent)"></span></span></span>
+      <span class="cell">46%</span><span class="cell">29%</span><span class="cell">3.2</span><span class="dl up">▲2</span>
+    </div>
+    <div class="br">
+      <span class="rk">#5</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#6B7A8F"/></svg><a class="dom" href="#">otterly.ai</a></span>
+      <span class="vis"><span class="vis-n">33</span><span class="bar"><span style="width:53.2%;background:var(--amber)"></span></span></span>
+      <span class="cell">39%</span><span class="cell">21%</span><span class="cell">3.8</span><span class="dl dn">▼1</span>
+    </div>
+    <div class="br">
+      <span class="rk">#6</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#C98A3E"/></svg><a class="dom" href="#">scrunchai.com</a></span>
+      <span class="vis"><span class="vis-n">25</span><span class="bar"><span style="width:40.3%;background:var(--amber)"></span></span></span>
+      <span class="cell">30%</span><span class="cell">14%</span><span class="cell">4.3</span><span class="dl fl">—</span>
+    </div>
+    <div class="br" style="border-bottom:0">
+      <span class="rk">#7</span>
+      <span class="site"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#8A8A8A"/></svg><a class="dom" href="#">vantage.co</a></span>
+      <span class="vis"><span class="vis-n">18</span><span class="bar"><span style="width:29%;background:var(--muted3)"></span></span></span>
+      <span class="cell">22%</span><span class="cell">9%</span><span class="cell">4.9</span><span class="dl fl">new</span>
+    </div>
+  </div>
+
+</div>
+</section>

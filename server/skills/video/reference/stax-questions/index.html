@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js" integrity="sha384-sG0Hv1tP1lZCk9KQmrIbY/XNwi+OY84GQqhMscbnsoBFqAz8KNCil1kvfL3Hbbk2" crossorigin="anonymous"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #FBFBFA; }
+      .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="46" data-width="1920" data-height="1080">
+
+      <audio id="voiceover" src="assets/audio/voiceover.wav"
+        data-start="0" data-duration="46" data-track-index="2" data-volume="1"></audio>
+
+      <div id="el-01-ask" class="scene" data-composition-id="01-ask"
+        data-composition-src="compositions/frames/01-ask.html"
+        data-start="0" data-duration="11.2" data-track-index="0"></div>
+
+      <div id="el-02-questions" class="scene" data-composition-id="02-questions"
+        data-composition-src="compositions/frames/02-questions.html"
+        data-start="10.6" data-duration="31.2" data-track-index="1"></div>
+
+      <div id="el-08-mark" class="scene" data-composition-id="08-mark"
+        data-composition-src="compositions/frames/08-mark.html"
+        data-start="41.3" data-duration="4.7" data-track-index="0"></div>
+
+      <div id="el-99-subtitles" class="scene" data-composition-id="99-subtitles"
+        data-composition-src="compositions/frames/99-subtitles.html"
+        data-start="0" data-duration="46" data-track-index="3"></div>
+
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+      (function () {
+        var tl = window.__timelines["main"];
+        tl.to("#el-01-ask", { opacity: 0, duration: 0.5, ease: "power2.inOut" }, 10.6);
+        tl.fromTo("#el-02-questions", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.inOut" }, 10.6);
+        tl.to("#el-02-questions", { opacity: 0, duration: 0.5, ease: "power2.inOut" }, 41.3);
+        tl.fromTo("#el-08-mark", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.inOut" }, 41.3);
+        tl.to({}, { duration: 46 }, 0); // full-span anchor
+      })();
+    </script>
+  </body>
+</html>
