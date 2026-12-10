@@ -470,6 +470,9 @@ export function Landing() {
             <h1 className="m-0 text-[52px] sm:text-[72px] lg:text-[84px]" style={{ fontFamily: SERIF, lineHeight: 0.98, fontWeight: 700, letterSpacing: '-0.03em' }}>
               Posts, carousels and videos from your website
             </h1>
+            <p className="m-0 text-[16px] leading-[1.5]" style={{ color: '#CFE0D8' }}>
+              Made from your own website in minutes
+            </p>
             <p className="m-0 text-[19px] sm:text-[21px] leading-[1.5] max-w-[540px]" style={{ color: '#CFE0D8' }}>
               Postbly reads your site, builds your brand, plans the week around what’s happening in your field, and makes the posts, carousels and videos.
             </p>
