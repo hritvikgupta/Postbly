@@ -817,7 +817,7 @@ export function Landing() {
             </div>
           </div>
           <div className="pt-6 text-[14px]" style={{ borderTop: '1px solid #3A342C' }}>
-            © {new Date().getFullYear()} Postbly
+            © 2026 Postbly. Made for brands that post every week.
           </div>
         </div>
       </footer>
