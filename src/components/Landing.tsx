@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, Clock, Download, Globe, Lock, Play } from 'lucide-react';
+import { ArrowRight, Check, Clock, Download, Globe, Lock, Minus, Play, Plus } from 'lucide-react';
 import type { PlanInfo } from '../lib/appApi';
 import { EXAMPLES, type Example } from './landingExamples';
 
@@ -362,6 +362,77 @@ function FeedCard({ item }: { item: FeedItem }) {
         ))}
       </div>
     </div>
+  );
+}
+
+// ---------- questions ----------
+
+// the prices, credits and timings are those of server/account.ts, server/credits.ts and server/chatAgent.ts
+const FAQS: { q: string; a: string }[] = [
+  {
+    q: 'How does Postbly learn my brand?',
+    a: 'Add your website. Postbly reads it and builds your brand from it: colours, fonts, logo, products and voice. You can correct anything you like.',
+  },
+  {
+    q: 'How do weekly content plans work?',
+    a: 'Ask for a plan. Postbly researches your field’s last seven days, picks one storyline, and gives every day its own post, hook and format. Every post lands on your calendar, and you press Generate on each one.',
+  },
+  {
+    q: 'What kinds of posts can it make?',
+    a: 'Stories, diagrams, product screenshots, carousels of 3 to 6 slides, and videos. A video is made in the background and arrives in your chat in about 5 to 10 minutes once it starts.',
+  },
+  {
+    q: 'Which platforms does it support?',
+    a: 'LinkedIn, Instagram, X and Facebook. Scheduling posts to go out on their own is coming next.',
+  },
+  {
+    q: 'How do I get a post out?',
+    a: 'Download the post, or each slide of a carousel, and copy its caption, which comes with hashtags. Then post it on your platform.',
+  },
+  {
+    q: 'What do the plans cost, and how do credits work?',
+    a: 'Pro is $50 a month with 80 credits and 1 brand. Max is $100 a month with 160 credits and 2 brands. Each image or carousel slide costs 1 credit on each platform, and a video costs 2 credits. Unused credits do not carry over to the next month.',
+  },
+];
+
+// an accordion: at most one answer is open
+function Faq() {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <section id="faq" style={{ background: CREAM }}>
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-20 py-20 lg:py-[120px] flex flex-col gap-12">
+        <div className="flex flex-col gap-4 max-w-[640px]">
+          <Kicker>FAQ</Kicker>
+          <H2>Questions about Postbly</H2>
+        </div>
+        <div className="flex flex-col gap-3 max-w-[920px]">
+          {FAQS.map(({ q, a }, i) => (
+            <div key={q} className="rounded-[28px] bg-white">
+              <H3 size={22}>
+                <button
+                  type="button"
+                  id={`faq-q-${i}`}
+                  aria-expanded={open === i}
+                  aria-controls={`faq-a-${i}`}
+                  onClick={() => setOpen(open === i ? null : i)}
+                  className="w-full min-h-[44px] px-6 py-5 rounded-[28px] flex items-center justify-between gap-4 text-left cursor-pointer focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-[#2F6F6A]"
+                >
+                  <span className="min-w-0">{q}</span>
+                  {open === i ? (
+                    <Minus className="w-5 h-5 shrink-0" style={{ color: TEAL }} aria-hidden="true" />
+                  ) : (
+                    <Plus className="w-5 h-5 shrink-0" style={{ color: TEAL }} aria-hidden="true" />
+                  )}
+                </button>
+              </H3>
+              <p id={`faq-a-${i}`} hidden={open !== i} className="m-0 px-6 pb-6 text-[18px] leading-[1.55]" style={{ color: '#4A4238' }}>
+                {a}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -752,6 +823,8 @@ export function Landing() {
         text="Each post comes with every slide sized for its platform and a caption with its hashtags. Download, copy, post. Scheduling posts to go out on their own is coming next."
         panel={<ReadyToPost />}
       />
+
+      <Faq />
 
       <Pricing />
 
