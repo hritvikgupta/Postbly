@@ -1,5 +1,7 @@
 export function rgb(hex: string): [number, number, number] {
-  const h = hex.replace('#', '').padEnd(6, '0');
+  const digits = /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(hex)?.[1];
+  if (!digits) return [0, 0, 0];
+  const h = digits.length === 3 ? digits.replace(/./g, '$&$&') : digits;
   return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
 }
 
