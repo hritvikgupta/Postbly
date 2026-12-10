@@ -468,7 +468,7 @@ export function Landing() {
               For LinkedIn, Instagram, X and Facebook
             </div>
             <h1 className="m-0 text-[52px] sm:text-[72px] lg:text-[84px]" style={{ fontFamily: SERIF, lineHeight: 0.98, fontWeight: 700, letterSpacing: '-0.03em' }}>
-              A whole week of posts, made from your website
+              Posts, carousels and videos from your website
             </h1>
             <p className="m-0 text-[19px] sm:text-[21px] leading-[1.5] max-w-[540px]" style={{ color: '#CFE0D8' }}>
               Postbly reads your site, builds your brand, plans the week around what’s happening in your field, and makes the posts, carousels and videos.
@@ -492,7 +492,7 @@ export function Landing() {
                 />
               </label>
               <button type="submit" className="h-[58px] px-[30px] rounded-full flex items-center justify-center gap-2.5 font-bold text-[16px] text-white cursor-pointer" style={{ background: ACCENT }}>
-                Make my week <ArrowRight className="w-[18px] h-[18px]" />
+                Create my first post <ArrowRight className="w-[18px] h-[18px]" />
               </button>
             </form>
           </div>
