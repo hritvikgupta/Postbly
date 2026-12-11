@@ -7,6 +7,9 @@ export function checkCaption(platform: string, caption: string): string[] {
 
   const { maxChars, maxHashtags } = PLATFORM_SPECS[platform];
   const problems: string[] = [];
+  if (!caption.trim()) {
+    problems.push('Caption is empty.');
+  }
   const extraChars = [...caption].length - maxChars;
   if (extraChars > 0) {
     const unit = extraChars === 1 ? 'character' : 'characters';
