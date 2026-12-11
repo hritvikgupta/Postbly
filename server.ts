@@ -14,6 +14,7 @@ import { BrandProfile, ClarifyQuestion } from './src/types/brand';
 import { PLATFORM_SPECS, launchBrowser } from './server/platforms';
 import { getRequestListener } from '@hono/node-server';
 import { api } from './server/api';
+import { auth, tokenFromCookieHeader, userForToken } from './server/auth';
 
 async function runPipeline(url: string, theme: string, platforms: string[], refresh = false) {
   // crawl every page of the site (text, images, video stills, colours, fonts, logo) and build the profile
@@ -69,6 +70,11 @@ const isProduction = process.env.NODE_ENV === 'production';
 // The app's own API (Hono + SQLite) is mounted ahead of express.json so it reads its own request bodies.
 const appApi = getRequestListener(api.fetch);
 app.use((req, res, next) => (req.url.startsWith('/api/app/') ? appApi(req, res) : next()));
+// Google sign-in (server/auth.ts)
+const authApi = getRequestListener(auth.fetch);
+app.use((req, res, next) => (req.url.startsWith('/api/auth/') ? authApi(req, res) : next()));
+// the older routes below make posts and images (and spend on them): signed-in users only
+app.use('/api', (req, res, next) => (userForToken(tokenFromCookieHeader(req.headers.cookie)) ? next() : res.status(401).json({ error: 'Sign in first.' })));
 
 app.use(express.json({ limit: '15mb' }));
 

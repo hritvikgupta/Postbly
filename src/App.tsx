@@ -7,9 +7,10 @@ import { ContentsPage } from './components/ContentsPage';
 import { ChatSidebar } from './components/ChatSidebar';
 import { PostFeed } from './components/PostFeed';
 import { Onboarding } from './components/Onboarding';
-import { api, Size, ChatEvent, Platform, PostCard, Session, Settings, TimelineItem, toItems } from './lib/appApi';
+import { AccountMenu } from './components/AccountMenu';
+import { api, AuthUser, Size, ChatEvent, Platform, PostCard, Session, Settings, TimelineItem, toItems } from './lib/appApi';
 
-export default function App() {
+export default function App({ user }: { user: AuthUser }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
@@ -236,13 +237,22 @@ export default function App() {
   if (!ready) {
     // an added brand can go back to one the account already has
     const back = settings.brands.find((b) => b.slot !== settings.activeSlot && b.included && b.status === 'ready');
-    return <Onboarding settings={settings} onSubmit={saveWebsite} back={back ? { name: back.name, go: () => switchBrand(back.slot).catch(() => {}) } : undefined} />;
+    return (
+      <>
+        {/* the account menu (who is signed in, Log out) stays reachable before a brand exists */}
+        <div className="fixed top-3 right-4 z-50">
+          <AccountMenu user={user} onPlanChanged={() => refreshSettings().catch(() => {})} />
+        </div>
+        <Onboarding settings={settings} onSubmit={saveWebsite} back={back ? { name: back.name, go: () => switchBrand(back.slot).catch(() => {}) } : undefined} />
+      </>
+    );
   }
   const brandKey = settings.brand!.id;
 
   return (
     <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#FBF9F5] text-slate-900">
       <Header
+        user={user}
         settings={settings}
         onSaveWebsite={saveWebsite}
         onBrandSaved={() => refreshSettings().catch(() => {})}

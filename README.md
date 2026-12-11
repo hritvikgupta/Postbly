@@ -3,6 +3,7 @@
 </div>
 
 # Run and deploy your AI Studio app
+Local development: npm run dev serves the app at http://localhost:3000.
 
 This contains everything you need to run your app locally.
 

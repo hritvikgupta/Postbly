@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CalendarDays, ClipboardList, Coins, CheckCircle2, ChevronDown, Globe, LayoutGrid, Loader2, Lock, MessageSquare, Plus, Settings } from 'lucide-react';
-import { api, Settings as AppSettings, SocialAccount } from '../lib/appApi';
+import { api, AuthUser, Settings as AppSettings, SocialAccount } from '../lib/appApi';
 import { BrandEditor } from './BrandEditor';
 import { AccountMenu } from './AccountMenu';
 
@@ -336,7 +336,7 @@ function SettingsMenu({ settings, onSaveWebsite, onBrandSaved, onSwitchBrand, on
   );
 }
 
-export const Header: React.FC<HeaderProps & { view: View; onChangeView: (v: View) => void }> = ({ settings, onSaveWebsite, onBrandSaved, onSwitchBrand, onAddBrand, view, onChangeView }) => (
+export const Header: React.FC<HeaderProps & { user: AuthUser; view: View; onChangeView: (v: View) => void }> = ({ user, settings, onSaveWebsite, onBrandSaved, onSwitchBrand, onAddBrand, view, onChangeView }) => (
   <header className="w-full border-b border-[#EAE6DD] bg-[#FBF9F5]/90 backdrop-blur-md shrink-0 z-40">
     <div className="relative px-4 sm:px-6 h-14 flex items-center justify-between">
       <nav className="absolute left-1/2 -translate-x-1/2 flex items-center gap-0.5 bg-[#EFECE3] p-1 rounded-xl border border-[#E4DECF]">
@@ -357,7 +357,7 @@ export const Header: React.FC<HeaderProps & { view: View; onChangeView: (v: View
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
           <img src="/postbly-icon.svg" alt="" className="w-7 h-7" />
-          <span className="font-brand-serif text-2xl tracking-tight text-[#1C1917] font-semibold">Postbly</span>
+          <span className="text-2xl tracking-tight text-[#1C1917] font-semibold">Postbly</span>
         </div>
         {settings.brand && (
           <div className="hidden md:flex items-center gap-2 pl-4 ml-1 border-l border-[#EAE6DD] text-xs text-[#78716C]">
@@ -370,7 +370,7 @@ export const Header: React.FC<HeaderProps & { view: View; onChangeView: (v: View
       <div className="flex items-center gap-2">
         <Credits />
         <SettingsMenu settings={settings} onSaveWebsite={onSaveWebsite} onBrandSaved={onBrandSaved} onSwitchBrand={onSwitchBrand} onAddBrand={onAddBrand} />
-        <AccountMenu onPlanChanged={onBrandSaved} />
+        <AccountMenu user={user} onPlanChanged={onBrandSaved} />
       </div>
     </div>
   </header>

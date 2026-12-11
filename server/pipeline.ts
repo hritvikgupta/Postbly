@@ -7,7 +7,7 @@ import { BrandProfile, ClarifyQuestion } from '../src/types/brand';
 import { CrawlResult, crawlSite, normalizeSiteUrl } from './scraper';
 import { orJson } from './openrouter';
 import { listBrands, saveBrand } from './brandStore';
-import { contrast, isHex, saturation } from './color';
+import { contrast, normalizeHex, saturation } from './color';
 
 export const CRAWL_VERSION = 2;
 
@@ -243,18 +243,26 @@ Rules:
   });
 
   // Colours and fonts are held to the evidence: anything else falls back to the measured values.
+  const colors = crawl.colors.flatMap((color) => {
+    const value = normalizeHex(color.value);
+    return value ? [{ ...color, value }] : [];
+  });
+  const themeColor = normalizeHex(crawl.themeColor);
+  const pageBackground = normalizeHex(crawl.pageBackground);
   const evidence = new Set(
-    [...crawl.colors.map((c) => c.value), crawl.themeColor, crawl.pageBackground].filter(isHex).map((h) => h.toLowerCase())
+    [...colors.map((c) => c.value), themeColor, pageBackground].filter((value) => value !== undefined)
   );
-  const fromEvidence = (v: string | undefined, fallback: string) =>
-    isHex(v) && evidence.has(v.trim().toLowerCase()) ? v.trim().toLowerCase() : fallback;
-  const byRole = (role: string) => crawl.colors.find((c) => c.roles.includes(role))?.value;
-  const background = fromEvidence(parsed.colors?.background, crawl.pageBackground || byRole('surface') || '#ffffff');
+  const fromEvidence = (v: string | undefined, fallback: string) => {
+    const value = normalizeHex(v);
+    return value && evidence.has(value) ? value : fallback;
+  };
+  const byRole = (role: string) => colors.find((c) => c.roles.includes(role))?.value;
+  const background = fromEvidence(parsed.colors?.background, pageBackground || byRole('surface') || '#ffffff');
   const text = fromEvidence(parsed.colors?.text, byRole('text') || '#111111');
-  const brandish = crawl.colors.filter((c) => saturation(c.value) > 0.25 && contrast(c.value, background) > 1.4);
+  const brandish = colors.filter((c) => saturation(c.value) > 0.25 && contrast(c.value, background) > 1.4);
   const primary = fromEvidence(
     parsed.colors?.primary,
-    brandish.find((c) => c.roles[0] === 'button')?.value || (isHex(crawl.themeColor) ? crawl.themeColor : '') || brandish[0]?.value || text
+    brandish.find((c) => c.roles[0] === 'button')?.value || themeColor || brandish[0]?.value || text
   );
   const secondary = fromEvidence(parsed.colors?.secondary, brandish.find((c) => c.value !== primary)?.value || primary);
   const accent = fromEvidence(parsed.colors?.accent, brandish.find((c) => c.value !== primary && c.value !== secondary)?.value || primary);

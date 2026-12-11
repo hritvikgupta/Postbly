@@ -1,0 +1,37 @@
+# Postbly's video machine on Fly: OpenDesign's daemon (Dockerfile.video). Deploy with
+#   fly deploy -c fly.video.toml --no-public-ips   (then once: fly ips allocate-v6 --private -a postbly-video)
+#
+# Stopped while no video is being made. Postbly (fly.toml) reaches it at http://postbly-video.flycast (port 80, which Fly maps to 7470),
+# an address on Fly's private network only (a private Flycast IP, no public IP), and Fly's proxy starts the
+# machine on the first request. While a run goes Postbly keeps its event stream open and asks for the run's
+# status every 5 s, so the machine stays up; once the requests stop, Fly stops it.
+#
+# One machine: OpenDesign's projects, design systems and runs are on its /data volume.
+
+app = "postbly-video"
+primary_region = "ewr"
+
+[build]
+  dockerfile = "Dockerfile.video"
+
+[http_service]
+  internal_port = 7470
+  force_https = false
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 50
+    hard_limit = 100
+
+[[vm]]
+  # billed only while it runs. Not measured yet: raise it if the logs show a render running out of memory.
+  size = "shared-cpu-2x"
+  memory = "4gb"
+
+[[mounts]]
+  source = "postbly_video_data"
+  destination = "/data"
+  initial_size = "10gb"

@@ -103,6 +103,47 @@ CREATE TABLE IF NOT EXISTS credit_ledger (
 // a chat belongs to the brand it was started for
 if (!(db.prepare('PRAGMA table_info(sessions)').all() as Array<{ name: string }>).some((c) => c.name === 'brand_id')) db.exec('ALTER TABLE sessions ADD COLUMN brand_id TEXT');
 
+// People sign in with Google (server/auth.ts). Each user has their own account: plan, credits and brands.
+// The `account` and `account_brands` tables above are from before sign-in (one account per app); the first
+// user to sign in takes them over (server/account.ts).
+db.exec(`
+CREATE TABLE IF NOT EXISTS users (
+  id         TEXT PRIMARY KEY,
+  google_sub TEXT NOT NULL UNIQUE,
+  email      TEXT NOT NULL,
+  name       TEXT,
+  picture    TEXT,
+  created_at TEXT NOT NULL
+);
+-- a signed-in browser: an opaque random token in an HTTP-only cookie
+CREATE TABLE IF NOT EXISTS auth_sessions (
+  token      TEXT PRIMARY KEY,
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS user_accounts (
+  user_id      TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  plan         TEXT NOT NULL,
+  credits_left INTEGER NOT NULL,
+  period_start TEXT NOT NULL,
+  period_end   TEXT NOT NULL,
+  active_slot  INTEGER NOT NULL DEFAULT 1,
+  created_at   TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS user_brands (
+  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  slot        INTEGER NOT NULL,
+  website_url TEXT NOT NULL DEFAULT '',
+  brand_id    TEXT,
+  status      TEXT NOT NULL DEFAULT 'none',
+  error       TEXT NOT NULL DEFAULT '',
+  added_at    TEXT NOT NULL,
+  PRIMARY KEY (user_id, slot)
+);
+CREATE INDEX IF NOT EXISTS user_brands_by_brand ON user_brands(brand_id);
+`);
+if (!(db.prepare('PRAGMA table_info(credit_ledger)').all() as Array<{ name: string }>).some((c) => c.name === 'user_id')) db.exec('ALTER TABLE credit_ledger ADD COLUMN user_id TEXT');
+
 const now = () => new Date().toISOString();
 
 // ---------- settings ----------

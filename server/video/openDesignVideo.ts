@@ -17,7 +17,12 @@ import type { PostRow } from '../db';
  *      conversation (what a person does in the web app); the mp4 it produced becomes the post
  */
 const OD_URL = process.env.OPENDESIGN_URL || 'http://127.0.0.1:7470';
-const OD_DATA = process.env.OPENDESIGN_DATA || path.resolve('opendesign', '.od');
+// On Fly OpenDesign runs on its own machine (fly.video.toml), which only accepts calls carrying its OD_API_TOKEN;
+// Postbly reaches it over HTTP only, never through its disk. Locally the daemon is on this machine and needs none.
+const OD_TOKEN = process.env.OPENDESIGN_TOKEN || '';
+const odHeaders = (): Record<string, string> => (OD_TOKEN ? { Authorization: `Bearer ${OD_TOKEN}` } : {});
+// the video machine is stopped while no video is being made; Fly starts it on the first request
+const READY_WAIT_MS = 3 * 60_000;
 const OD_MODEL = process.env.OPENDESIGN_MODEL || 'xiaomi/mimo-v2.6-flash';
 // retries: a run that fails, or logs nothing new for STALL_MS, is followed by CONTINUE in the same conversation
 const STALL_MS = 8 * 60_000; // healthy runs went up to ~200 s without an event (writing the composition)
@@ -54,13 +59,77 @@ const HYPERFRAMES_TEMPLATE = {
 const od = async <T>(method: string, route: string, body?: unknown): Promise<T> => {
   const res = await fetch(`${OD_URL}${route}`, {
     method,
-    headers: { 'Content-Type': 'application/json', 'X-OD-Client': 'web' },
+    headers: { 'Content-Type': 'application/json', 'X-OD-Client': 'web', ...odHeaders() },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`OpenDesign ${method} ${route} → ${res.status}: ${text.slice(0, 600)}`);
   return (text ? JSON.parse(text) : {}) as T;
 };
+
+/** Waits until OpenDesign answers /api/ready: on Fly its machine may be starting from stopped. */
+async function odReady(): Promise<void> {
+  const until = Date.now() + READY_WAIT_MS;
+  let last = '';
+  while (Date.now() < until) {
+    const res = await fetch(`${OD_URL}/api/ready`).catch((err: Error) => ((last = err.message), null));
+    if (res?.ok) return;
+    if (res) last = `status ${res.status}`;
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  throw new Error(`not ready after ${READY_WAIT_MS / 1000} s (${last})`);
+}
+
+/**
+ * Follows a run's events (GET /api/runs/:id/events, OpenDesign's SSE stream with numbered events): keeps the
+ * time of the latest event and the latest tool step. A dropped stream is reopened after the last event seen.
+ */
+function followRun(runId: string) {
+  const seen = { at: Date.now(), step: null as string | null, stop: () => {} };
+  const ctrl = new AbortController();
+  seen.stop = () => ctrl.abort();
+  let after = 0;
+  (async () => {
+    while (!ctrl.signal.aborted) {
+      try {
+        const res = await fetch(`${OD_URL}/api/runs/${encodeURIComponent(runId)}/events?after=${after}`, {
+          headers: { Accept: 'text/event-stream', ...odHeaders() },
+          signal: ctrl.signal,
+        });
+        if (!res.ok || !res.body) throw new Error(`status ${res.status}`);
+        const decoder = new TextDecoder();
+        let buf = '';
+        for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+          buf += decoder.decode(chunk, { stream: true });
+          let cut: number;
+          while ((cut = buf.indexOf('\n\n')) >= 0) {
+            const block = buf.slice(0, cut);
+            buf = buf.slice(cut + 2);
+            const id = /^id: *(\d+)/m.exec(block);
+            const data = /^data: *(.*)$/m.exec(block);
+            if (!id) continue;
+            after = Math.max(after, Number(id[1]));
+            seen.at = Date.now();
+            try {
+              const d = data ? JSON.parse(data[1]) : null;
+              if (d?.type === 'tool_use') {
+                const input = d.input || {};
+                const what = input.command || input.filePath || input.url || input.pattern || '';
+                seen.step = `${d.name}${what ? `: ${String(what).slice(0, 90)}` : ''}`;
+              }
+            } catch {
+              /* not JSON */
+            }
+          }
+        }
+      } catch {
+        /* reopened below, unless stopped */
+      }
+      if (!ctrl.signal.aborted) await new Promise((r) => setTimeout(r, 3000));
+    }
+  })();
+  return seen;
+}
 
 /**
  * The brand's OpenDesign design system (OpenDesign's own Brands feature: it reads the site once and
@@ -188,6 +257,7 @@ export async function syncBrandLook(brand: BrandProfile): Promise<void> {
   if (!fs.existsSync(file)) return;
   const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as { url?: string; designSystemId?: string };
   if (saved.url !== brand.url || !saved.designSystemId) return;
+  await odReady();
   const logo = await logoBytes(brand);
   await syncDesignSystem(brand, saved.designSystemId, logo ? `brand-logo.${logo.ext}` : null);
 }
@@ -221,6 +291,7 @@ export async function requestOpenDesignVideo(args: {
 
   let designSystemId: string | null;
   try {
+    await odReady();
     await keepMemoryOff();
     designSystemId = await brandDesignSystem(brand, args.onProgress);
   } catch (err) {
@@ -249,7 +320,7 @@ export async function requestOpenDesignVideo(args: {
     const form = new FormData();
     form.append('file', new Blob([new Uint8Array(logo.buf)]), logoFile);
     form.append('name', logoFile);
-    const up = await fetch(`${OD_URL}/api/projects/${encodeURIComponent(projectId)}/files`, { method: 'POST', body: form });
+    const up = await fetch(`${OD_URL}/api/projects/${encodeURIComponent(projectId)}/files`, { method: 'POST', body: form, headers: odHeaders() });
     if (!up.ok) args.onProgress(`The logo could not be added: ${up.status}`);
   }
   if (designSystemId) await syncDesignSystem(brand, designSystemId, logoFile);
@@ -303,24 +374,22 @@ export async function requestOpenDesignVideo(args: {
   // Waits for a run to end. A run that logs nothing new for STALL_MS is cancelled (the provider stopped
   // answering) and counts as ended.
   const wait = async (runId: string): Promise<RunState> => {
-    const events = path.join(OD_DATA, 'runs', runId, 'events.jsonl');
-    let size = -1;
-    let changed = Date.now();
-    for (;;) {
-      await new Promise((r) => setTimeout(r, 5000));
-      const got = await od<RunState | { run: RunState }>('GET', `/api/runs/${runId}`);
-      const state = 'run' in got ? got.run : got;
-      if (['succeeded', 'failed', 'canceled'].includes(state.status)) return state;
-      const now = fs.existsSync(events) ? fs.statSync(events).size : 0;
-      if (now !== size) {
-        size = now;
-        changed = Date.now();
-        const step = lastStep(events);
-        if (step) args.onProgress(step);
-      } else if (Date.now() - changed > STALL_MS) {
-        await od('POST', `/api/runs/${runId}/cancel`, {}).catch(() => {});
-        return { status: 'stalled' };
+    const events = followRun(runId);
+    let step: string | null = null;
+    try {
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 5000));
+        const got = await od<RunState | { run: RunState }>('GET', `/api/runs/${runId}`);
+        const state = 'run' in got ? got.run : got;
+        if (['succeeded', 'failed', 'canceled'].includes(state.status)) return state;
+        if (events.step && events.step !== step) args.onProgress((step = events.step));
+        if (Date.now() - events.at > STALL_MS) {
+          await od('POST', `/api/runs/${runId}/cancel`, {}).catch(() => {});
+          return { status: 'stalled' };
+        }
       }
+    } finally {
+      events.stop();
     }
   };
 
@@ -345,12 +414,15 @@ export async function requestOpenDesignVideo(args: {
   }
   if (!mp4) return { error: `OpenDesign made no video after ${MAX_CONTINUES} retries (last: ${last})` };
 
-  const src = path.join(OD_DATA, 'projects', projectId, mp4);
   const jobId = `video-${Date.now()}`;
   const renders = path.resolve('.data', 'videos', brand.id, jobId, 'renders');
   fs.mkdirSync(renders, { recursive: true });
   const video = path.join(renders, 'video.mp4');
-  fs.copyFileSync(src, video);
+  // the mp4 comes over HTTP (OpenDesign's GET /api/projects/:id/raw/*): on Fly it is on the video machine's disk
+  const raw = `${OD_URL}/api/projects/${encodeURIComponent(projectId)}/raw/${mp4.split('/').map(encodeURIComponent).join('/')}`;
+  const got = await fetch(raw, { headers: odHeaders() }).catch((err: Error) => err);
+  if (got instanceof Error || !got.ok) return { error: `OpenDesign made the video but it could not be downloaded: ${got instanceof Error ? got.message : got.status}` };
+  fs.writeFileSync(video, Buffer.from(await got.arrayBuffer()));
   const rel = (f: string) => path.relative(process.cwd(), f);
   const row: PostRow = {
     id: jobId,
@@ -368,22 +440,4 @@ export async function requestOpenDesignVideo(args: {
     sells: 0,
   };
   return { row };
-}
-
-function lastStep(file: string): string | null {
-  if (!fs.existsSync(file)) return null;
-  const lines = fs.readFileSync(file, 'utf8').trim().split('\n');
-  for (let i = lines.length - 1; i >= 0; i--) {
-    try {
-      const d = JSON.parse(lines[i]).data;
-      if (d?.type === 'tool_use') {
-        const input = d.input || {};
-        const what = input.command || input.filePath || input.url || input.pattern || '';
-        return `${d.name}${what ? `: ${String(what).slice(0, 90)}` : ''}`;
-      }
-    } catch {
-      /* partial line */
-    }
-  }
-  return null;
 }

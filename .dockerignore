@@ -1,0 +1,22 @@
+.git
+**/.DS_Store
+.env*
+!.env.example
+node_modules
+dist
+.data
+.cache
+renders
+renders-aimodel
+renders-carousel
+video-service/.data
+
+# OpenDesign: its dependencies are installed in the image, and its runtime data lives on the volume
+opendesign/.git
+opendesign/node_modules
+opendesign/**/node_modules
+opendesign/.od
+opendesign/.tmp
+opendesign/.next*
+opendesign/apps/web/.next
+opendesign/apps/web/out

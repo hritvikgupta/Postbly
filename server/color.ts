@@ -1,10 +1,22 @@
+export function normalizeHex(value: string | undefined): string | undefined {
+  const hex = value?.trim().toLowerCase();
+  if (!hex || !/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/.test(hex)) return undefined;
+
+  if (hex.length === 4) {
+    const [, r, g, b] = hex;
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return hex.slice(0, 7);
+}
+
 export function rgb(hex: string): [number, number, number] {
-  const h = hex.replace('#', '').padEnd(6, '0');
-  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  const h = normalizeHex(hex);
+  if (!h) return [NaN, NaN, NaN];
+  return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 }
 
 export function isHex(v: string | undefined): v is string {
-  return !!v && /^#[0-9a-f]{6}$/i.test(v.trim());
+  return normalizeHex(v) !== undefined;
 }
 
 export function luminance(hex: string): number {
@@ -17,7 +29,7 @@ export function luminance(hex: string): number {
 
 export function contrast(a: string, b: string): number {
   const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
-  return (x + 0.05) / (y + 0.05);
+  return Math.round(((x + 0.05) / (y + 0.05)) * 1000) / 1000;
 }
 
 // HSL saturation, 0..1

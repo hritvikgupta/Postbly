@@ -15,7 +15,7 @@ export const Onboarding: React.FC<{ settings: Settings; onSubmit: (url: string) 
       <div className="w-full max-w-[460px] space-y-6">
         <div className="flex items-center gap-2">
           <img src="/postbly-icon.svg" alt="" className="w-9 h-9" />
-          <span className="font-brand-serif text-3xl tracking-tight text-[#1C1917] font-semibold">Postbly</span>
+          <span className="text-3xl tracking-tight text-[#1C1917] font-semibold">Postbly</span>
         </div>
         <div className="space-y-2">
           {back && !learning && (

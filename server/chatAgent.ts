@@ -110,8 +110,8 @@ In this turn you make ${brand.brandName}'s video storyboard with request_video: 
 
 
 // What a tool returns when the account cannot pay for what was asked.
-function noCredits(needed: number, then: string): string {
-  const c = creditStatus();
+function noCredits(userId: string, needed: number, then: string): string {
+  const c = creditStatus(userId);
   return c.left <= 0
     ? `No credits left: the ${c.plan} plan's ${c.monthlyCredits} credits for this month are used up; they renew on ${c.renews}. Tell them, in one line: "Sorry, no credits left. You can't make more until they renew on ${c.renews}${c.plan === 'Max' ? '' : ', or on the Max plan'}." — and ${then}.`
     : `Not enough credits: this needs ${needed} and ${c.left} are left (renew on ${c.renews}). Tell them in one line, offer what fits in ${c.left}, and ${then}.`;
@@ -125,9 +125,11 @@ export async function runChatTurn(args: {
   size?: string;
   brand: BrandProfile;
   crawl: CrawlResult;
+  /** the signed-in user whose brand this is: their credits pay for what the turn makes */
+  userId: string;
   emit: (e: ChatEvent) => void;
 }): Promise<void> {
-  const { brand, crawl, sessionId, emit } = args;
+  const { brand, crawl, sessionId, emit, userId } = args;
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) throw new Error('OPENROUTER_API_KEY not configured');
   // video turns (composer on Video 16:9) run on their own model; posts keep PLANNER_MODEL
@@ -359,8 +361,8 @@ export async function runChatTurn(args: {
         // OpenDesign gets what the user typed and the site, as a person types it into OpenDesign
         const site = brand.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
         const ask = args.text.includes(site.replace(/^www\./, '')) ? args.text.trim() : `${args.text.trim()} of this ${site}`;
-        const balance = creditsAvailable();
-        if (balance < CREDIT_PRICES.video) return { error: noCredits(CREDIT_PRICES.video, 'queue nothing') };
+        const balance = creditsAvailable(userId);
+        if (balance < CREDIT_PRICES.video) return { error: noCredits(userId, CREDIT_PRICES.video, 'queue nothing') };
         const { job, ahead } = enqueueVideo({ brandId: brand.id, sessionId, ask, ...(planned ? { planned } : {}) });
         return { jobId: job.jobId, status: job.status, waitingAhead: ahead, expected: '5–10 minutes once it starts', delivery: 'The video appears in this chat by itself when it is done.' };
       },
@@ -368,7 +370,7 @@ export async function runChatTurn(args: {
     credits_left: tool({
       description: "The account's credits right now: its plan, credits a month, credits left to spend (after those held for videos still being made), when they renew, and what things cost (1 per image or carousel slide on each platform, 2 per video).",
       inputSchema: z.object({}),
-      execute: async () => creditStatus(),
+      execute: async () => creditStatus(userId),
     }),
     video_status: tool({
       description: "Where this chat's videos stand: each job's id, status (queued, running, done, failed), its latest step, and the post it became.",
@@ -529,7 +531,7 @@ export async function runChatTurn(args: {
         const unsized = items.filter((i) => i.kind === 'carousel' && !i.slides);
         if (unsized.length) return { error: `Not saved: give each carousel its number of slides (${unsized.map((i) => i.title).join('; ')}).` };
         const needed = items.reduce((n, i) => n + (i.kind === 'video' ? CREDIT_PRICES.video : CREDIT_PRICES.image * (i.kind === 'carousel' ? i.slides! : 1)), 0);
-        if (creditsAvailable() < needed) return { error: noCredits(needed, 'save no plan; plan only what fits, or nothing when none are left') };
+        if (creditsAvailable(userId) < needed) return { error: noCredits(userId, needed, 'save no plan; plan only what fits, or nothing when none are left') };
         // a day that already has a plan is kept unless they asked to change it
         const taken = plannedDates(brand, plan.days.map((d) => d.date));
         const clash = taken.filter((d) => !(replace || []).includes(d));
@@ -560,7 +562,7 @@ export async function runChatTurn(args: {
         const slides = input.format === 'carousel' ? Math.max(3, input.slides) : input.slides;
         // credits: one per image, on every platform
         const needed = postCredits(slides, input.platforms.length);
-        if (creditsAvailable() < needed) return { error: noCredits(needed, 'make nothing') };
+        if (creditsAvailable(userId) < needed) return { error: noCredits(userId, needed, 'make nothing') };
         const { PLATFORM_SPECS } = await import('./platforms');
         // the size chosen in the composer wins over the platform's own
         const specs = Object.fromEntries(input.platforms.map((p) => [p, args.size ? { ...PLATFORM_SPECS[p], ratio: args.size } : PLATFORM_SPECS[p]]));
@@ -602,7 +604,7 @@ export async function runChatTurn(args: {
         };
         savePost(row);
         const images = Object.values(result.post.files).reduce((n, list) => n + list.length, 0);
-        const left = charge(postCredits(images, 1), `${result.post.format} post, ${images} image${images === 1 ? '' : 's'}`, row.id);
+        const left = charge(userId, postCredits(images, 1), `${result.post.format} post, ${images} image${images === 1 ? '' : 's'}`, row.id);
         const card = toCard(row);
         addTimeline(sessionId, 'post', card);
         emit({ type: 'post', post: card });
@@ -647,7 +649,7 @@ export async function runChatTurn(args: {
   try {
     const result = streamText({
       model,
-      system: mainPrompt(brand, crawl.domain, creditStatus()),
+      system: mainPrompt(brand, crawl.domain, creditStatus(userId)),
       messages,
       tools: isVideo ? videoTools : postTools,
       stopWhen: stepCountIs(MAX_STEPS),

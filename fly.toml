@@ -1,0 +1,39 @@
+# Postbly on Fly — the always-on machine: chat, posts, images, the video queue, the database, the landing page.
+#
+# The database is a SQLite file and the brands, posts and videos are files, all on this machine's /data volume.
+# A second Postbly machine would not share any of it, so auto_stop and auto_start are off and one machine runs.
+#
+# Videos are made on the video machine (fly.video.toml), which is stopped until Postbly sends it a request.
+# OPENDESIGN_TOKEN is a secret, the same value as the video machine's OD_API_TOKEN.
+
+app = "postbly"
+primary_region = "ewr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  OPENDESIGN_URL = "http://postbly-video.flycast"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = false
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+[[vm]]
+  # kept small: one shared CPU. Postbly's own Chrome (reading sites, drawing slides) runs here; not measured yet,
+  # raise it if the logs show the machine running out of memory.
+  size = "shared-cpu-1x"
+  memory = "1gb"
+
+[[mounts]]
+  source = "postbly_data"
+  destination = "/data"
+  initial_size = "10gb"

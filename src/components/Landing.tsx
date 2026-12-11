@@ -4,12 +4,11 @@ import type { PlanInfo } from '../lib/appApi';
 import { EXAMPLES, type Example } from './landingExamples';
 
 // Postbly's landing page, at / (the app is at /app). Its design is the "Marginalia" landing page
-// (Fraunces + DM Sans, a dark green hero with two moving rows, feature sections of card grids),
+// (a dark green hero with two moving rows and feature sections with card grids),
 // rewritten for Postbly. What it shows is real: the posts and captions are ones Postbly's pipeline made
 // from each company's public site (landingExamples.ts), the video is one it made for Redline AI, and
 // the brand kit and week come from Redline's own brand panel and content plan.
 
-const SERIF = 'Fraunces, Georgia, serif';
 const INK = '#1F1B16';
 const CREAM = '#F6F1E7';
 const PAPER = '#FBF7EF';
@@ -37,11 +36,11 @@ const go = (url = '') => {
   window.location.href = u ? `/app?url=${encodeURIComponent(u)}` : '/app';
 };
 
-function Logo({ light = false }: { light?: boolean }) {
+function Logo({ color }: { color: string }) {
   return (
-    <a href="#top" className="flex items-center gap-2.5" style={{ color: light ? PAPER : INK }}>
+    <a href="#top" className="flex items-center gap-2.5" style={{ color }}>
       <img src="/postbly-icon.svg" alt="" className="w-[34px] h-[34px]" />
-      <span style={{ fontFamily: SERIF, fontSize: 26, fontWeight: 700, letterSpacing: '-0.01em' }}>Postbly</span>
+      <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.01em' }}>Postbly</span>
     </a>
   );
 }
@@ -52,14 +51,14 @@ function Kicker({ children, color = TEAL }: { children: React.ReactNode; color?:
 
 function H2({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <h2 className={`m-0 text-[40px] sm:text-[52px] ${className}`} style={{ fontFamily: SERIF, lineHeight: 1.02, fontWeight: 700, letterSpacing: '-0.02em' }}>
+    <h2 className={`m-0 text-[40px] sm:text-[52px] ${className}`} style={{ lineHeight: 1.02, fontWeight: 700, letterSpacing: '-0.02em' }}>
       {children}
     </h2>
   );
 }
 
 function H3({ children, size = 26 }: { children: React.ReactNode; size?: number }) {
-  return <h3 style={{ margin: 0, fontFamily: SERIF, fontSize: size, fontWeight: 600, lineHeight: 1.15 }}>{children}</h3>;
+  return <h3 style={{ margin: 0, fontSize: size, fontWeight: 600, lineHeight: 1.15 }}>{children}</h3>;
 }
 
 function Pill({ href = '/app', children }: { href?: string; children: React.ReactNode }) {
@@ -111,10 +110,10 @@ function Step({ n, color, dark = false, title, text, children }: { n: string; co
   return (
     <div className="rounded-[28px] p-6 flex flex-col gap-5" style={{ background: color, color: dark ? INK : '#FFFFFF' }}>
       <div className="flex items-center gap-3">
-        <span className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ background: dark ? INK : '#FFFFFF', color: dark ? '#E8B64A' : color, fontFamily: SERIF, fontSize: 22, fontWeight: 700 }}>
+        <span className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ background: dark ? INK : '#FFFFFF', color: dark ? '#E8B64A' : color, fontSize: 22, fontWeight: 700 }}>
           {n}
         </span>
-        <span style={{ fontFamily: SERIF, fontSize: 26, fontWeight: 600, lineHeight: 1.1 }}>{title}</span>
+        <span style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.1 }}>{title}</span>
       </div>
       <div className="flex-1 rounded-[20px] bg-white p-4 flex flex-col gap-3.5" style={{ color: INK, boxShadow: '0 10px 30px rgba(31,27,22,0.12)' }}>
         {children}
@@ -153,7 +152,7 @@ function MonthCalendar() {
     <div className="bg-white rounded-[24px] overflow-hidden" style={{ border: '1px solid #D5E3DD', boxShadow: '0 20px 50px rgba(31,27,22,0.10)' }}>
       <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid #EAE6DE' }}>
         <div className="flex flex-col leading-tight">
-          <span style={{ fontFamily: SERIF, fontSize: 22, fontWeight: 600 }}>September 2026</span>
+          <span style={{ fontSize: 22, fontWeight: 600 }}>September 2026</span>
           <span className="text-[12px]" style={{ color: '#78716C' }}>
             An example month, filled with the posts on this page
           </span>
@@ -399,7 +398,7 @@ function Pricing() {
                   )}
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <span style={{ fontFamily: SERIF, fontSize: 60, fontWeight: 700, lineHeight: 1 }}>${p.price}</span>
+                  <span style={{ fontSize: 60, fontWeight: 700, lineHeight: 1 }}>${p.price}</span>
                   <span style={{ opacity: 0.7 }}>/month</span>
                 </div>
                 <ul className="m-0 p-0 list-none flex flex-col gap-3 text-[16px] flex-1">
@@ -430,7 +429,7 @@ export function Landing() {
   }, []);
 
   return (
-    <div id="top" className="min-h-screen overflow-x-hidden" style={{ background: CREAM, color: INK, fontFamily: "'DM Sans', system-ui, sans-serif" }}>
+    <div id="top" className="min-h-screen overflow-x-hidden" style={{ background: CREAM, color: INK }}>
       {/* DARK HERO + CAROUSEL */}
       <div className="relative overflow-hidden" style={{ background: '#1C3D31', color: PAPER }}>
         <svg className="absolute left-1/2 -translate-x-1/2 top-0" width="1440" height="1626" viewBox="0 0 1440 1626" aria-hidden="true">
@@ -442,7 +441,7 @@ export function Landing() {
 
         {/* NAV */}
         <header className="relative z-[3] max-w-[1440px] mx-auto h-[88px] px-5 sm:px-10 lg:px-20 flex items-center justify-between">
-          <Logo light />
+          <Logo color={PAPER} />
           <nav className="hidden md:flex gap-10 text-[16px] font-medium">
             {[
               ['How it works', '#how'],
@@ -463,11 +462,7 @@ export function Landing() {
         {/* HERO */}
         <section className="relative z-[2] max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-20 pt-10 pb-16 lg:h-[700px] lg:py-0 flex items-center">
           <div className="w-full lg:w-[640px] flex flex-col gap-[30px] relative z-[2]">
-            <div className="self-start px-4 py-2 rounded-full text-[14px] font-medium flex gap-2 items-center" style={{ background: 'rgba(251,247,239,0.1)', border: '1px solid rgba(251,247,239,0.25)' }}>
-              <span className="w-2 h-2 rounded-full" style={{ background: '#E8B64A' }} />
-              For LinkedIn, Instagram, X and Facebook
-            </div>
-            <h1 className="m-0 text-[52px] sm:text-[72px] lg:text-[84px]" style={{ fontFamily: SERIF, lineHeight: 0.98, fontWeight: 700, letterSpacing: '-0.03em' }}>
+            <h1 className="m-0 text-[52px] sm:text-[72px] lg:text-[84px]" style={{ lineHeight: 0.98, fontWeight: 700, letterSpacing: '-0.03em' }}>
               A whole week of posts, made from your website
             </h1>
             <p className="m-0 text-[19px] sm:text-[21px] leading-[1.5] max-w-[540px]" style={{ color: '#CFE0D8' }}>
@@ -765,7 +760,7 @@ export function Landing() {
         </svg>
         <div className="relative max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-20 py-20 lg:py-[120px] flex flex-col items-center gap-8">
           <Kicker color={CREAM}>Start with your website</Kicker>
-          <div className="text-[40px] sm:text-[60px] max-w-[980px]" style={{ fontFamily: SERIF, lineHeight: 1.08, fontWeight: 600 }}>
+          <div className="text-[40px] sm:text-[60px] max-w-[980px]" style={{ lineHeight: 1.08, fontWeight: 600 }}>
             Give Postbly your site. Get back a week of posts in your brand.
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
@@ -780,43 +775,35 @@ export function Landing() {
       </section>
 
       {/* FOOTER */}
-      <footer style={{ background: INK, color: '#D9D1C4' }}>
+      <footer className="bg-white text-black">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-20 pt-20 pb-12 flex flex-col gap-14">
           <div className="flex flex-col md:flex-row justify-between gap-10">
             <div className="flex flex-col gap-4 max-w-[320px]">
-              <Logo light />
+              <Logo color="inherit" />
               <p className="m-0 text-[15px] leading-[1.55]">Posts, carousels and videos, made from your website.</p>
             </div>
             <div className="flex gap-20 text-[15px]">
               <div className="flex flex-col gap-3">
-                <span className="font-bold" style={{ color: CREAM }}>
-                  Product
-                </span>
+                <span className="font-bold">Product</span>
                 {[
                   ['How it works', '#how'],
                   ['Your week', '#week'],
                   ['Video', '#video'],
                   ['Ready to post', '#post'],
                 ].map(([l, h]) => (
-                  <a key={h} href={h} style={{ color: '#D9D1C4' }}>
+                  <a key={h} href={h}>
                     {l}
                   </a>
                 ))}
               </div>
               <div className="flex flex-col gap-3">
-                <span className="font-bold" style={{ color: CREAM }}>
-                  Postbly
-                </span>
-                <a href="#pricing" style={{ color: '#D9D1C4' }}>
-                  Pricing
-                </a>
-                <a href="/app" style={{ color: '#D9D1C4' }}>
-                  Open Postbly
-                </a>
+                <span className="font-bold">Postbly</span>
+                <a href="#pricing">Pricing</a>
+                <a href="/app">Open Postbly</a>
               </div>
             </div>
           </div>
-          <div className="pt-6 text-[14px]" style={{ borderTop: '1px solid #3A342C' }}>
+          <div className="pt-6 text-[14px] border-t border-neutral-200">
             © {new Date().getFullYear()} Postbly
           </div>
         </div>

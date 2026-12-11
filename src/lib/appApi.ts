@@ -202,6 +202,17 @@ async function json<T>(res: Response): Promise<T> {
   return data as T;
 }
 
+export type AuthUser = { id: string; email: string; name: string | null; picture: string | null };
+
+/** The signed-in user (Google sign-in, server/auth.ts), or null when nobody is signed in. */
+export async function me(): Promise<AuthUser | null> {
+  const r = await fetch('/api/auth/me');
+  if (r.status === 401) return null;
+  return (await json<{ user: AuthUser }>(r)).user;
+}
+
+export const logout = () => fetch('/api/auth/logout', { method: 'POST' }).then((r) => json<{ ok: boolean }>(r));
+
 export const api = {
   settings: () => fetch(`${BASE}/settings`).then((r) => json<Settings>(r)),
   setWebsite: (url: string) =>

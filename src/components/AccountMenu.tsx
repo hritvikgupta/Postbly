@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Coins, CreditCard, Loader2, User, X } from 'lucide-react';
-import { api, Account } from '../lib/appApi';
+import { Check, Coins, CreditCard, Loader2, LogOut, User, X } from 'lucide-react';
+import { api, Account, AuthUser, logout } from '../lib/appApi';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 
@@ -163,9 +163,19 @@ function Billing({ onClose, onPlanChanged }: { onClose: () => void; onPlanChange
   );
 }
 
-// The account menu at the top right, beside the brand menu: the plan, and Billing.
-export function AccountMenu({ onPlanChanged }: { onPlanChanged: () => void }) {
+// The account menu at the top right, beside the brand menu: who is signed in, the plan, Billing, Log out.
+export function AccountMenu({ user, onPlanChanged }: { user: AuthUser; onPlanChanged: () => void }) {
   const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const signOut = async () => {
+    setLeaving(true);
+    try {
+      await logout();
+    } finally {
+      // back to the sign-in page, where another Google account can sign in
+      window.location.assign('/app');
+    }
+  };
   const [billing, setBilling] = useState(false);
   const [a, setA] = useState<Account | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -189,12 +199,14 @@ export function AccountMenu({ onPlanChanged }: { onPlanChanged: () => void }) {
         className="w-9 h-9 rounded-full border border-[#E2DDD3] hover:bg-[#EFECE3] transition-colors cursor-pointer flex items-center justify-center"
         aria-label="Account"
       >
-        <User className="w-4 h-4 text-[#1C1917]" />
+        {user.picture ? <img src={user.picture} alt="" referrerPolicy="no-referrer" className="w-full h-full rounded-full object-cover" /> : <User className="w-4 h-4 text-[#1C1917]" />}
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-[240px] bg-white rounded-2xl border border-[#E7E2D8] shadow-deck z-50 p-1.5">
           <div className="px-3 py-2">
             <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#78716C]">Account</div>
+            {user.name && <div className="text-[13px] font-medium text-[#1C1917] pt-0.5 truncate">{user.name}</div>}
+            <div className="text-[12px] text-[#78716C] truncate">{user.email}</div>
             {a && (
               <div className="text-[13px] text-[#1C1917] pt-0.5">
                 {a.plan.name} plan · {Math.max(0, a.credits.left)} credits left
@@ -210,6 +222,15 @@ export function AccountMenu({ onPlanChanged }: { onPlanChanged: () => void }) {
             className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] text-[#1C1917] hover:bg-[#F5F2EA] cursor-pointer"
           >
             <CreditCard className="w-4 h-4 text-[#78716C]" /> Billing
+          </button>
+          <div className="my-1 border-t border-[#F2EEE5]" />
+          <button
+            type="button"
+            onClick={signOut}
+            disabled={leaving}
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] text-[#1C1917] hover:bg-[#F5F2EA] cursor-pointer disabled:opacity-60"
+          >
+            {leaving ? <Loader2 className="w-4 h-4 animate-spin text-[#78716C]" /> : <LogOut className="w-4 h-4 text-[#78716C]" />} Log out
           </button>
         </div>
       )}

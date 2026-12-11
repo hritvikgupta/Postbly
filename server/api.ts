@@ -15,8 +15,9 @@ import { sessionJobs } from './video/videoQueue';
 import { syncBrandLook } from './video/openDesignVideo';
 import { getPlan, listPlans } from './contentPlan';
 import { CREDIT_PRICES, creditBalance, creditsAvailable } from './credits';
-import { PLANS, account, activeSlot, addBrand, brandSlots, setPlan, switchBrand, updateSlot, type PlanId } from './account';
-import { db } from './db';
+import { PLANS, account, activeSlot, addBrand, brandSlots, creditHistory, ownerOfBrand, ownsBrand, setPlan, switchBrand, updateSlot, type PlanId } from './account';
+import { getCookie } from 'hono/cookie';
+import { SESSION_COOKIE, userForToken } from './auth';
 import { SOCIAL_TOOLKITS, connectLink, disconnect, listConnections, type SocialToolkit } from './social/composio';
 import {
   addTimeline,
@@ -37,7 +38,18 @@ import {
 // The app's own API: settings, chat sessions, the agent's turns, the post feed
 // and the images in it. Everything a user makes is stored in SQLite (server/db.ts).
 
-export const api = new Hono().basePath('/api/app');
+export const api = new Hono<{ Variables: { userId: string } }>().basePath('/api/app');
+
+// Every route is the signed-in user's (server/auth.ts), except the plans the landing page shows and the old
+// video service's callback.
+const OPEN = new Set(['/api/app/plans', '/api/app/video-jobs/callback']);
+api.use('*', async (c, next) => {
+  if (OPEN.has(c.req.path)) return next();
+  const user = userForToken(getCookie(c, SESSION_COOKIE));
+  if (!user) return c.json({ error: 'Sign in first.' }, 401);
+  c.set('userId', user.id);
+  return next();
+});
 
 // ---------- the brand behind the account ----------
 
@@ -47,31 +59,40 @@ function brandWithCrawl(id: string | null | undefined): { brand: BrandProfile; c
   return { brand, crawl: JSON.parse(fs.readFileSync(brand.crawlFile, 'utf-8')) as CrawlResult };
 }
 
-// the brand open in the app: the account's active brand slot
-function currentBrand(): { brand: BrandProfile; crawl: CrawlResult } | null {
-  return brandWithCrawl(activeSlot()?.brand_id);
+// the brand open in the app: the user's active brand slot
+function currentBrand(userId: string): { brand: BrandProfile; crawl: CrawlResult } | null {
+  return brandWithCrawl(activeSlot(userId)?.brand_id);
 }
 
-// brand slots whose site is being learned
-const learning = new Map<number, Promise<void>>();
+// brand slots whose site is being learned, by user and slot
+const learning = new Map<string, Promise<void>>();
+const learningKey = (userId: string, slot: number) => `${userId}:${slot}`;
 
 // Learning a site takes a minute or two (crawl every page, look at the images,
 // write the profile), so it runs in the background and the page polls /settings.
-function startLearning(slot: number, url: string): void {
-  updateSlot(slot, { website_url: url, status: 'learning', error: '' });
+function startLearning(userId: string, slot: number, url: string): void {
+  updateSlot(userId, slot, { website_url: url, status: 'learning', error: '' });
+  const key = learningKey(userId, slot);
   learning.set(
-    slot,
+    key,
     (async () => {
       const browser = await launchBrowser();
       try {
         // a site already learned is reused; a new one is crawled
-        const { profile } = await learnBrand(url, { browser, refresh: false });
-        updateSlot(slot, { brand_id: profile.id, status: 'ready' });
+        let { profile } = await learnBrand(url, { browser, refresh: false });
+        // A brand is one user's: its chats, posts, edits and social accounts are theirs. A site another user
+        // already has is not crawled again, but this user gets their own copy of the brand.
+        const owner = ownerOfBrand(profile.id);
+        if (owner && owner !== userId) {
+          profile = { ...profile, id: `brand-${Date.now()}` };
+          saveBrand(profile);
+        }
+        updateSlot(userId, slot, { brand_id: profile.id, status: 'ready' });
       } catch (err) {
-        updateSlot(slot, { status: 'error', error: (err as Error).message.slice(0, 500) });
+        updateSlot(userId, slot, { status: 'error', error: (err as Error).message.slice(0, 500) });
       } finally {
         await browser.close();
-        learning.delete(slot);
+        learning.delete(key);
       }
     })()
   );
@@ -86,14 +107,16 @@ const domainOf = (url: string) => {
 };
 
 api.get('/settings', (c) => {
-  const a = account();
-  const slot = activeSlot();
-  const found = currentBrand();
-  const statusOf = (s: { slot: number; status: string }) => (learning.has(s.slot) ? 'learning' : s.status === 'learning' ? 'error' : s.status);
+  const userId = c.get('userId');
+  const a = account(userId);
+  const slot = activeSlot(userId);
+  const found = currentBrand(userId);
+  const isLearning = (n: number) => learning.has(learningKey(userId, n));
+  const statusOf = (s: { slot: number; status: string }) => (isLearning(s.slot) ? 'learning' : s.status === 'learning' ? 'error' : s.status);
   return c.json({
     websiteUrl: slot?.website_url || '',
     brandStatus: slot ? statusOf(slot) : 'none',
-    brandError: slot?.status === 'learning' && !learning.has(slot.slot) ? 'Reading the site was interrupted; save the website again.' : slot?.error || '',
+    brandError: slot?.status === 'learning' && !isLearning(slot.slot) ? 'Reading the site was interrupted; save the website again.' : slot?.error || '',
     brand: found
       ? {
           id: found.brand.id,
@@ -106,7 +129,7 @@ api.get('/settings', (c) => {
     // every brand of the account, for the brand switcher
     activeSlot: a.active_slot,
     plan: { id: a.plan, name: a.planInfo.name, brands: a.planInfo.brands },
-    brands: brandSlots().map((s) => {
+    brands: brandSlots(userId).map((s) => {
       const b = s.brand_id ? getBrand(s.brand_id) : undefined;
       return {
         slot: s.slot,
@@ -122,13 +145,13 @@ api.get('/settings', (c) => {
 
 // another brand (Max): an empty slot is added and opened; its website is asked for as at onboarding
 api.post('/brands', (c) => {
-  const r = addBrand();
+  const r = addBrand(c.get('userId'));
   return 'error' in r ? c.json(r, 403) : c.json({ ok: true, slot: r.slot });
 });
 
 api.put('/brands/active', async (c) => {
   const { slot } = await c.req.json<{ slot?: number }>();
-  if (!Number.isInteger(slot) || !switchBrand(slot!)) return c.json({ error: 'That brand is not on this plan.' }, 403);
+  if (!Number.isInteger(slot) || !switchBrand(c.get('userId'), slot!)) return c.json({ error: 'That brand is not on this plan.' }, 403);
   return c.json({ ok: true });
 });
 
@@ -136,7 +159,7 @@ api.put('/brands/active', async (c) => {
 
 // which of LinkedIn, X, Instagram and Facebook the open brand has connected
 api.get('/social/accounts', async (c) => {
-  const found = currentBrand();
+  const found = currentBrand(c.get('userId'));
   if (!found) return c.json({ error: 'Add your website first, in settings.' }, 409);
   try {
     const connections = await listConnections(found.brand.id);
@@ -153,7 +176,7 @@ api.get('/social/accounts', async (c) => {
 
 // a sign-in link for one of them; the person comes back to the app afterwards
 api.post('/social/connect', async (c) => {
-  const found = currentBrand();
+  const found = currentBrand(c.get('userId'));
   if (!found) return c.json({ error: 'Add your website first, in settings.' }, 409);
   const { toolkit } = await c.req.json<{ toolkit?: string }>();
   if (!SOCIAL_TOOLKITS.some((t) => t.slug === toolkit)) return c.json({ error: 'No such platform.' }, 400);
@@ -167,7 +190,7 @@ api.post('/social/connect', async (c) => {
 });
 
 api.delete('/social/:toolkit', async (c) => {
-  const found = currentBrand();
+  const found = currentBrand(c.get('userId'));
   const toolkit = c.req.param('toolkit');
   if (!found || !SOCIAL_TOOLKITS.some((t) => t.slug === toolkit)) return c.json({ error: 'No such platform.' }, 400);
   try {
@@ -183,38 +206,40 @@ api.delete('/social/:toolkit', async (c) => {
 api.get('/plans', (c) => c.json({ plans: Object.values(PLANS), prices: CREDIT_PRICES }));
 
 api.get('/account', (c) => {
-  const a = account();
+  const userId = c.get('userId');
+  const a = account(userId);
   return c.json({
     plan: a.planInfo,
-    credits: { left: a.credits_left, available: creditsAvailable(), monthly: a.planInfo.credits },
+    credits: { left: a.credits_left, available: creditsAvailable(userId), monthly: a.planInfo.credits },
     period: { start: a.period_start, end: a.period_end },
     plans: Object.values(PLANS),
     prices: CREDIT_PRICES,
-    brands: { used: brandSlots().filter((s) => s.brand_id).length, included: a.planInfo.brands },
-    recent: (db.prepare('SELECT at, credits, what FROM credit_ledger ORDER BY id DESC LIMIT 20').all() as Array<{ at: string; credits: number; what: string }>),
+    brands: { used: brandSlots(userId).filter((s) => s.brand_id).length, included: a.planInfo.brands },
+    recent: creditHistory(userId),
   });
 });
 
 api.put('/account/plan', async (c) => {
   const { plan } = await c.req.json<{ plan?: string }>();
   if (plan !== 'pro' && plan !== 'max') return c.json({ error: 'No such plan.' }, 400);
-  setPlan(plan as PlanId);
+  setPlan(c.get('userId'), plan as PlanId);
   return c.json({ ok: true });
 });
 
 api.put('/settings/website', async (c) => {
   const { url } = await c.req.json<{ url?: string }>();
   if (!url?.trim()) return c.json({ error: 'url is required' }, 400);
-  const slot = activeSlot();
+  const userId = c.get('userId');
+  const slot = activeSlot(userId);
   if (!slot) return c.json({ error: 'No brand is open.' }, 409);
-  if (learning.has(slot.slot)) return c.json({ error: 'A website is already being learned; wait for it to finish.' }, 409);
+  if (learning.has(learningKey(userId, slot.slot))) return c.json({ error: 'A website is already being learned; wait for it to finish.' }, 409);
   let normalized: string;
   try {
     normalized = normalizeSiteUrl(url);
   } catch {
     return c.json({ error: `"${url}" is not a website address.` }, 400);
   }
-  startLearning(slot.slot, normalized);
+  startLearning(userId, slot.slot, normalized);
   return c.json({ ok: true, websiteUrl: normalized, brandStatus: 'learning' });
 });
 
@@ -225,7 +250,7 @@ const LOGO_CATEGORIES = ['logo-mark', 'logo-lockup'];
 
 // Everything the posts are made from, plus what the crawl found to choose from.
 api.get('/brand', (c) => {
-  const found = currentBrand();
+  const found = currentBrand(c.get('userId'));
   if (!found) return c.json({ error: 'No website learned yet.' }, 404);
   const { brand, crawl } = found;
   return c.json({
@@ -265,7 +290,7 @@ api.get('/brand', (c) => {
 
 // A correction to the profile. Only the fields sent change; the next post uses them.
 api.put('/brand', async (c) => {
-  const found = currentBrand();
+  const found = currentBrand(c.get('userId'));
   if (!found) return c.json({ error: 'No website learned yet.' }, 404);
   const body = await c.req.json<Record<string, unknown>>();
   const brand = { ...found.brand };
@@ -321,14 +346,14 @@ api.put('/brand', async (c) => {
 const screenCard = (sc: Screen) => ({ ...sc, url: mediaUrl(sc.file) });
 
 api.get('/screens', (c) => {
-  const found = currentBrand();
+  const found = currentBrand(c.get('userId'));
   if (!found) return c.json({ screens: [] });
   return c.json({ screens: listScreens(found.brand.id).map(toScreen).map(screenCard) });
 });
 
 // one image per request; it is looked at (page name, where its tabs and rows are) before it is stored
 api.post('/screens', async (c) => {
-  const found = currentBrand();
+  const found = currentBrand(c.get('userId'));
   if (!found) return c.json({ error: 'Add your website first, in settings.' }, 409);
   const { dataUrl } = await c.req.json<{ dataUrl?: string }>();
   if (!dataUrl) return c.json({ error: 'dataUrl is required' }, 400);
@@ -341,7 +366,7 @@ api.post('/screens', async (c) => {
 
 api.patch('/screens/:id', async (c) => {
   const cur = getScreen(c.req.param('id'));
-  if (!cur) return c.json({ error: 'No such screen' }, 404);
+  if (!cur || !ownsBrand(c.get('userId'), cur.brand_id)) return c.json({ error: 'No such screen' }, 404);
   const body = await c.req.json<{ label?: string; approved?: boolean; position?: number }>();
   updateScreen(cur.id, {
     ...(typeof body.label === 'string' && body.label.trim() ? { label: body.label.trim().slice(0, 40) } : {}),
@@ -353,7 +378,7 @@ api.patch('/screens/:id', async (c) => {
 
 api.delete('/screens/:id', (c) => {
   const cur = getScreen(c.req.param('id'));
-  if (cur) {
+  if (cur && ownsBrand(c.get('userId'), cur.brand_id)) {
     deleteScreen(cur.id);
     fs.rmSync(cur.file, { force: true });
   }
@@ -364,18 +389,24 @@ api.delete('/screens/:id', (c) => {
 
 // the chats of the brand that is open
 api.get('/sessions', (c) => {
-  const found = currentBrand();
+  const found = currentBrand(c.get('userId'));
   return c.json({ sessions: found ? listSessions(found.brand.id) : [] });
 });
 
 api.post('/sessions', (c) => {
-  const found = currentBrand();
+  const found = currentBrand(c.get('userId'));
   if (!found) return c.json({ error: 'Add your website first, in settings.' }, 409);
   return c.json({ session: createSession(found.brand.id) });
 });
 
+// a chat is the user's when its brand is
+const ownSession = (userId: string, id: string) => {
+  const session = getSession(id);
+  return session && ownsBrand(userId, session.brand_id) ? session : undefined;
+};
+
 api.get('/sessions/:id', (c) => {
-  const session = getSession(c.req.param('id'));
+  const session = ownSession(c.get('userId'), c.req.param('id'));
   if (!session) return c.json({ error: 'No such session' }, 404);
   // videos still queued or being made in this chat: the page keeps checking until they arrive
   const videos = sessionJobs(session.id).filter((j) => j.status === 'queued' || j.status === 'running').length;
@@ -383,7 +414,7 @@ api.get('/sessions/:id', (c) => {
 });
 
 api.delete('/sessions/:id', (c) => {
-  deleteSession(c.req.param('id'));
+  if (ownSession(c.get('userId'), c.req.param('id'))) deleteSession(c.req.param('id'));
   return c.json({ ok: true });
 });
 
@@ -392,13 +423,14 @@ const busy = new Set<string>();
 // One turn of the conversation, streamed as server-sent events: the agent's
 // text as it is written, each step it takes, and every post it makes.
 api.post('/sessions/:id/messages', async (c) => {
-  const session = getSession(c.req.param('id'));
+  const userId = c.get('userId');
+  const session = ownSession(userId, c.req.param('id'));
   if (!session) return c.json({ error: 'No such session' }, 404);
   const { text, platform = '', size: asked = '' } = await c.req.json<{ text?: string; platform?: string; size?: string }>();
   const size = ['4:5', '1:1', '16:9', '9:16'].includes(asked) ? asked : '';
   if (!text?.trim()) return c.json({ error: 'text is required' }, 400);
   // a chat speaks for the brand it was started for
-  const found = session.brand_id ? brandWithCrawl(session.brand_id) : currentBrand();
+  const found = brandWithCrawl(session.brand_id);
   if (!found) return c.json({ error: 'Add your website first, in settings.' }, 409);
   if (busy.has(session.id)) return c.json({ error: 'This chat is still working on the last message.' }, 409);
 
@@ -412,7 +444,7 @@ api.post('/sessions/:id/messages', async (c) => {
       if (!stream.aborted) stream.writeSSE({ data: JSON.stringify(e) }).catch(() => {});
     };
     try {
-      await runChatTurn({ sessionId: session.id, text, platform, size, brand: found.brand, crawl: found.crawl, emit });
+      await runChatTurn({ sessionId: session.id, text, platform, size, brand: found.brand, crawl: found.crawl, userId, emit });
     } finally {
       busy.delete(session.id);
       touchSession(session.id);
@@ -437,7 +469,7 @@ api.post('/video-jobs/callback', async (c) => {
 // ---------- the post feed ----------
 
 api.get('/posts', (c) => {
-  const found = currentBrand();
+  const found = currentBrand(c.get('userId'));
   if (!found) return c.json({ posts: [] });
   // posts made outside the chat (the plan's rotation, direct calls) join the feed too
   for (const p of loadPlan(found.brand).posts) {
@@ -465,22 +497,22 @@ api.get('/posts', (c) => {
 const PLATFORM_DIR = /^(linkedin|instagram|twitter|facebook)-(\d+)$/;
 
 // the account's credits and what each thing costs
-api.get('/credits', (c) => c.json({ balance: creditBalance(), prices: CREDIT_PRICES }));
+api.get('/credits', (c) => c.json({ balance: creditBalance(c.get('userId')), prices: CREDIT_PRICES }));
 
 // the brand's weekly content plans (written by the editor agent), newest first
 api.get('/content-plans', (c) => {
-  const found = currentBrand();
+  const found = currentBrand(c.get('userId'));
   return c.json({ plans: found ? listPlans(found.brand) : [] });
 });
 api.get('/content-plans/:week', (c) => {
-  const found = currentBrand();
+  const found = currentBrand(c.get('userId'));
   const plan = found ? getPlan(found.brand, c.req.param('week')) : null;
   return plan ? c.json({ plan }) : c.json({ error: 'No plan for that week' }, 404);
 });
 
 // the open brand's posts (Posts and Calendar follow the brand chosen in the switcher)
 api.get('/library', (c) => {
-  const open = activeSlot()?.brand_id;
+  const open = activeSlot(c.get('userId'))?.brand_id;
   const brands = listBrands().filter((b) => b.id === open);
   const posts: Array<PostCard & { brand: { id: string; name: string; domain: string; logoUrl: string | null; colors: BrandProfile['colors'] }; source: string }> = [];
   const seen = new Set<string>();

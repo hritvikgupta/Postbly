@@ -6,6 +6,7 @@ import { toCard } from '../chatAgent';
 import { requestOpenDesignVideo } from './openDesignVideo';
 import { markMade } from '../contentPlan';
 import { CREDIT_PRICES, charge } from '../credits';
+import { ownerOfBrand } from '../account';
 
 /**
  * Every video request_video asks for is a job in one queue, however many there are; at most
@@ -70,9 +71,9 @@ export function sessionJobs(sessionId: string): VideoJob[] {
 }
 
 /** Where a queued job stands: how many queued jobs are ahead of it. */
-/** Videos asked for and not yet delivered (queued or being made), across the account: their credits are spoken for. */
-export function openVideoJobs(): number {
-  return all().filter((j) => j.status === 'queued' || j.status === 'running').length;
+/** The user's videos asked for and not yet delivered (queued or being made): their credits are spoken for. */
+export function openVideoJobs(userId: string): number {
+  return all().filter((j) => (j.status === 'queued' || j.status === 'running') && ownerOfBrand(j.brandId) === userId).length;
 }
 
 export function queuePosition(id: string): number | null {
@@ -115,7 +116,9 @@ async function run(job: VideoJob) {
     addTimeline(job.sessionId, 'assistant', { text: 'Your video is ready.' });
     now.status = 'done';
     now.postId = r.row.id;
-    charge(CREDIT_PRICES.video, 'video', r.row.id);
+    // the credits are the brand owner's, whoever's request started this job running
+    const owner = ownerOfBrand(job.brandId);
+    if (owner) charge(owner, CREDIT_PRICES.video, 'video', r.row.id);
     if (now.planned && brand) markMade(brand, now.planned.date, now.planned.title, r.row.id);
   } else {
     addTimeline(job.sessionId, 'error', { text: `The video could not be made: ${r.error}` });

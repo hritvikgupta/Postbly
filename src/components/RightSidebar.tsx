@@ -214,7 +214,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
 
       {/* Yellow Info Box (Exact match to reference design) */}
       <div className="p-3.5 rounded-2xl bg-[#FFFDF5] border border-[#F2E8B8] text-xs text-[#57534E] flex items-start gap-3 shadow-2xs">
-        <div className="w-5 h-5 rounded-full bg-[#EAB308] text-white flex items-center justify-center shrink-0 mt-0.5 font-serif font-bold text-xs">
+        <div className="w-5 h-5 rounded-full bg-[#EAB308] text-white flex items-center justify-center shrink-0 mt-0.5 font-bold text-xs">
           i
         </div>
         <div className="space-y-1.5 leading-relaxed">
