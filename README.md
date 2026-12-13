@@ -4,6 +4,8 @@
 
 # Run and deploy your AI Studio app
 
+Quick start: npm run dev
+
 This contains everything you need to run your app locally.
 
 View your app in AI Studio: https://ai.studio/apps/ae8fa231-5ffe-4017-9674-82376934845b
