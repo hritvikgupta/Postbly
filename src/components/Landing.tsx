@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, Clock, Download, Globe, Lock, Play } from 'lucide-react';
+import { ArrowRight, Check, Clock, Download, Globe, Lock, Play, Plus } from 'lucide-react';
 import type { PlanInfo } from '../lib/appApi';
 import { EXAMPLES, type Example } from './landingExamples';
 
@@ -361,6 +361,59 @@ function FeedCard({ item }: { item: FeedItem }) {
         ))}
       </div>
     </div>
+  );
+}
+
+// ---------- faq ----------
+
+const FAQS = [
+  ['How does Postbly learn my brand?', 'You add your website. Postbly reads every page and builds your brand from it: colours, fonts, logo, products and voice. You can correct anything, and the next post follows.'],
+  ['What do I get in a week?', 'One storyline built on the last seven days of news in your field, and a post for every day, each with its own hook and in a different format. Every post lands on your calendar.'],
+  ['Which platforms are the posts made for?', 'LinkedIn, Instagram, X and Facebook. Each post comes with every slide sized for its platform and a caption with its hashtags.'],
+  ['Can Postbly post for me?', 'Not yet. For now you download each post and copy its caption. Scheduling posts to go out on their own is coming next.'],
+  ['How long does a video take?', 'Videos are made in the background, in your brand’s colours and with your logo. They land in your chat in about 5 to 10 minutes, and you can keep working meanwhile.'],
+  ['How do credits work?', 'Each plan gives you a number of credits every month, and credits are spent as posts and videos are made. When the month ends your credits are given again, and what was left does not carry over.'],
+];
+
+function Faq() {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <section id="faq" style={{ background: CREAM }}>
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-20 py-20 lg:py-[120px] flex flex-col gap-12">
+        <div className="flex flex-col gap-4 max-w-[640px]">
+          <Kicker>FAQ</Kicker>
+          <H2>Questions, answered</H2>
+        </div>
+        <div className="flex flex-col gap-3 max-w-[920px]">
+          {FAQS.map(([q, a], i) => {
+            const isOpen = open === i;
+            return (
+              <div key={q} className="rounded-[28px]" style={{ background: PAPER }}>
+                <h3 className="m-0">
+                  <button
+                    type="button"
+                    id={`faq-q-${i}`}
+                    aria-expanded={isOpen}
+                    aria-controls={`faq-a-${i}`}
+                    onClick={() => setOpen(isOpen ? null : i)}
+                    className="w-full px-6 sm:px-8 py-5 flex items-center justify-between gap-4 text-left text-[18px] sm:text-[22px] font-semibold leading-[1.2] cursor-pointer bg-transparent rounded-[28px]"
+                    style={{ color: INK }}
+                  >
+                    {q}
+                    <Plus className="w-6 h-6 shrink-0 transition-transform" style={{ color: ACCENT, transform: isOpen ? 'rotate(45deg)' : 'none' }} />
+                  </button>
+                </h3>
+                <div id={`faq-a-${i}`} role="region" aria-labelledby={`faq-q-${i}`} hidden={!isOpen} className="px-6 sm:px-8 pb-6">
+                  <p className="m-0 text-[17px] leading-[1.55]" style={{ color: '#4A4238' }}>
+                    {a}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -747,6 +800,8 @@ export function Landing() {
         text="Each post comes with every slide sized for its platform and a caption with its hashtags. Download, copy, post. Scheduling posts to go out on their own is coming next."
         panel={<ReadyToPost />}
       />
+
+      <Faq />
 
       <Pricing />
 
